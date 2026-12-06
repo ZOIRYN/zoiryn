@@ -1,0 +1,16 @@
+{
+  "crons": [
+    {
+      "path": "/api/clerk/ledger",
+      "schedule": "10 0 * * *"
+    },
+    {
+      "path": "/api/clerk/arena",
+      "schedule": "20 0 * * *"
+    },
+    {
+      "path": "/api/notify",
+      "schedule": "30 0 * * *"
+    }
+  ]
+}
