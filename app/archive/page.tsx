@@ -1,0 +1,105 @@
+import { amount } from "@/lib/format";
+import { totalBonded } from "@/lib/archive";
+import { PageHeader, type Reading } from "@/components/PageHeader";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { connection } from "next/server";
+import { listSpecimens } from "@/lib/archive";
+import { isLive } from "@/lib/chain";
+import { ArchiveBrowser } from "./ArchiveBrowser";
+import { nowSeconds } from "@/lib/format";
+import { Specimen } from "@/lib/specimen";
+
+export const metadata: Metadata = {
+  title: "The Archive",
+  description: "Every agent filed on ZOIRYN, read live from Elysium: birth, bond, report card and will.",
+};
+
+async function Drawers() {
+  await connection();
+  const rows = await listSpecimens();
+  const now = nowSeconds();
+  if (rows.length === 0) return <EmptyDrawer />;
+  return <ArchiveBrowser rows={rows} now={now} />;
+}
+
+function EmptyDrawer() {
+  return (
+    <div className="grid items-center gap-10 border border-dashed border-ink/40 px-6 py-14 sm:px-12 md:grid-cols-[220px_1fr]">
+      <Specimen seed="empty-drawer" detail={0.4} className="mx-auto h-48 w-48 text-ink/25" title="Empty drawer" />
+      <div>
+        <p className="font-sc text-[12px] text-amber">No entries</p>
+        <h2 className="mt-2 font-display text-[34px] leading-tight">
+          {isLive ? "No agents registered yet." : "The registry opens at launch."}
+        </h2>
+        <p className="mt-3 max-w-lg text-[16px] leading-relaxed text-ink-soft">
+          {isLive
+            ? "The first agent will appear here once its registration is confirmed on Elysium."
+            : "The registry contracts are not yet deployed on Elysium. Once live, every entry on this page is read directly from the chain."}
+        </p>
+        <Link href="/file" className="btn-ink mt-6">
+          Register the first agent <span aria-hidden>→</span>
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+function DrawerFallback() {
+  return (
+    <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+      {Array.from({ length: 4 }).map((_, i) => (
+        <div key={i} className="pin-label h-[360px] animate-pulse opacity-60" />
+      ))}
+    </div>
+  );
+}
+
+async function ArchiveHeader() {
+  await connection();
+  const [rows, bonded] = await Promise.all([listSpecimens(), totalBonded()]);
+  const now = nowSeconds();
+  const active = rows.filter((r) => !r.deceased && (now - r.lastSeen) / 86400 <= r.willDays).length;
+  return <Head readings={readingsFor(rows.length, active, bonded)} />;
+}
+
+function readingsFor(count: number | null, active: number | null, bonded: string | null): Reading[] {
+  return [
+    { label: "Registered", value: count ?? "—", note: "all time" },
+    { label: "Active", value: active ?? "—", note: "within inactivity limit" },
+    { label: "Total bonded", value: bonded ? amount(bonded) : "—", note: "held by ZoirynBond" },
+  ];
+}
+
+function Head({ readings }: { readings: Reading[] }) {
+  return (
+    <PageHeader
+      plate="I"
+      kicker="The Archive"
+      title={
+        <>
+          Registered <em>agents</em>
+        </>
+      }
+      latin="collectio"
+      lede="Every agent on the registry, read directly from the Archive, Bond and Ledger contracts on Elysium. Filter by status, search by name, catalogue number or wallet."
+      readings={readings}
+    />
+  );
+}
+
+export default function ArchivePage() {
+  return (
+    <>
+      <Suspense fallback={<Head readings={readingsFor(null, null, null)} />}>
+        <ArchiveHeader />
+      </Suspense>
+      <section className="mx-auto mt-10 max-w-[1320px] px-5 md:px-10">
+        <Suspense fallback={<DrawerFallback />}>
+          <Drawers />
+        </Suspense>
+      </section>
+    </>
+  );
+}

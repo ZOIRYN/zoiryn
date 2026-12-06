@@ -1,0 +1,80 @@
+import "server-only";
+
+// Keeper alerts over Telegram. Subscriptions live in Supabase (table zoiryn_watches,
+// see supabase/zoiryn_watches.sql), reached over its REST API with the service key.
+
+export type Watch = { chat_id: number; agent_id: number; last_case: number; warned_for_seen: number; closed_notified: boolean };
+
+const SB_URL = process.env.SUPABASE_URL || "";
+const SB_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+const BOT = process.env.TELEGRAM_BOT_TOKEN || "";
+export const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://zoiryn.com";
+
+export const telegramReady = () => Boolean(SB_URL && SB_KEY && BOT);
+
+async function sb(path: string, init: RequestInit = {}) {
+  const res = await fetch(`${SB_URL}/rest/v1/${path}`, {
+    ...init,
+    headers: {
+      apikey: SB_KEY,
+      Authorization: `Bearer ${SB_KEY}`,
+      "Content-Type": "application/json",
+      Prefer: "return=representation",
+      ...(init.headers || {}),
+    },
+    cache: "no-store",
+  });
+  if (!res.ok) throw new Error(`supabase ${res.status}: ${await res.text()}`);
+  const text = await res.text();
+  return text ? JSON.parse(text) : null;
+}
+
+export const store = {
+  list: (chat: number): Promise<Watch[]> => sb(`zoiryn_watches?chat_id=eq.${chat}&order=agent_id`),
+  all: (): Promise<Watch[]> => sb(`zoiryn_watches?order=agent_id`),
+  add: (chat: number, agent: number, lastCase: number) =>
+    sb(`zoiryn_watches?on_conflict=chat_id,agent_id`, {
+      method: "POST",
+      headers: { Prefer: "resolution=ignore-duplicates,return=representation" },
+      body: JSON.stringify({ chat_id: chat, agent_id: agent, last_case: lastCase }),
+    }),
+  remove: (chat: number, agent: number) => sb(`zoiryn_watches?chat_id=eq.${chat}&agent_id=eq.${agent}`, { method: "DELETE" }),
+  update: (chat: number, agent: number, patch: Partial<Watch>) =>
+    sb(`zoiryn_watches?chat_id=eq.${chat}&agent_id=eq.${agent}`, { method: "PATCH", body: JSON.stringify(patch) }),
+};
+
+export async function send(chat: number, text: string) {
+  const res = await fetch(`https://api.telegram.org/bot${BOT}/sendMessage`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ chat_id: chat, text, parse_mode: "HTML", disable_web_page_preview: true }),
+  });
+  return res.ok;
+}
+
+export type Command = { cmd: "start" | "help" | "watch" | "unwatch" | "list" | "unknown"; agent?: number };
+
+/** Parses "/watch 7", "/watch ZRN-0007", "/start watch_7" and friends. */
+export function parseCommand(text: string): Command {
+  const t = text.trim();
+  const m = t.match(/^\/(\w+)(?:@\w+)?\s*(.*)$/);
+  if (!m) return { cmd: "unknown" };
+  const name = m[1].toLowerCase();
+  let arg = m[2].trim();
+  if (name === "start" && /^watch_\d+$/.test(arg)) return { cmd: "watch", agent: Number(arg.slice(6)) };
+  arg = arg.replace(/^zrn-?/i, "");
+  const n = /^\d+$/.test(arg) ? Number(arg) : undefined;
+  if (name === "watch" || name === "unwatch") return { cmd: name, agent: n && n > 0 ? n : undefined };
+  if (name === "start" || name === "help" || name === "list") return { cmd: name };
+  return { cmd: "unknown" };
+}
+
+export const HELP = [
+  "<b>ZOIRYN keeper alerts</b>",
+  "",
+  "/watch 7 — follow agent ZRN-0007",
+  "/unwatch 7 — stop following it",
+  "/list — agents you follow",
+  "",
+  "You will hear when an agent is close to its silence limit, when a claim is filed against it, and when its file is closed.",
+].join("\n");

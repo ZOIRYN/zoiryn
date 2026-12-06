@@ -1,0 +1,467 @@
+@import "tailwindcss";
+
+/*
+ * ZOIRYN — cyanotype.
+ * The archive is printed the way 19th-century naturalists printed specimens:
+ * sun-exposed Prussian blue with the organism left white where it lay.
+ */
+:root {
+  --ground: #0d2a4c;      /* cyanotype Prussian */
+  --ground-2: #12355e;    /* lighter wash */
+  --ground-3: #174170;    /* glass on blue */
+  --ground-deep: #081b33; /* under-exposed edge */
+  --print: #e9f1f4;       /* photogram white */
+  --print-soft: #a9c3d3;
+  --print-faint: #8aa6bc; /* ≥4.5:1 on ground and ground-2 */
+  --rule: rgba(233, 241, 244, 0.16);
+  --amber: #e0a83a;       /* formalin, brass label holders */
+  --seal: #e5694a;        /* rulings and refusals only */
+}
+
+@theme inline {
+  /* legacy names, re-pointed at the cyanotype palette */
+  --color-paper: var(--ground);
+  --color-paper-2: var(--ground-2);
+  --color-paper-3: var(--ground-3);
+  --color-ink: var(--print);
+  --color-ink-soft: var(--print-soft);
+  --color-ink-faint: var(--print-faint);
+  --color-rule: var(--rule);
+  --color-stamp: var(--amber);
+  --color-brass: #c7b27e;
+  /* new names */
+  --color-ground: var(--ground);
+  --color-ground-2: var(--ground-2);
+  --color-ground-deep: var(--ground-deep);
+  --color-print: var(--print);
+  --color-amber: var(--amber);
+  --color-seal: var(--seal);
+
+  --font-display: var(--font-old-standard);
+  --font-sc: var(--font-familjen);
+  --font-serif: var(--font-familjen);
+  --font-sans: var(--font-familjen);
+  --font-mono: var(--font-azeret);
+}
+
+html {
+  background: var(--ground-deep);
+  color-scheme: dark;
+}
+
+body {
+  background-color: var(--ground);
+  background-image:
+    /* paper tooth */
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .9  0 0 0 0 .95  0 0 0 0 1  0 0 0 .045 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+    /* the uneven wash of a hand-coated sheet */
+    radial-gradient(ellipse 60% 40% at 12% 8%, rgba(30, 74, 122, 0.55), transparent 70%),
+    radial-gradient(ellipse 50% 35% at 88% 30%, rgba(6, 22, 44, 0.45), transparent 70%),
+    radial-gradient(ellipse 70% 45% at 30% 70%, rgba(24, 64, 108, 0.35), transparent 70%),
+    radial-gradient(ellipse 55% 40% at 80% 95%, rgba(6, 22, 44, 0.4), transparent 70%);
+  background-attachment: scroll, fixed, fixed, fixed, fixed;
+  color: var(--print);
+  font-family: var(--font-familjen), system-ui, sans-serif;
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--amber);
+  color: var(--ground-deep);
+}
+
+:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 3px;
+}
+
+
+/* ------------------------------------------------------------------ scrollbar
+ * A thin glass rod in an under-exposed channel; it warms to amber in the hand.
+ */
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+::-webkit-scrollbar-track {
+  background:
+    linear-gradient(90deg, rgba(233, 241, 244, 0.06) 0 1px, transparent 1px),
+    linear-gradient(180deg, #071a31, #0a2341 50%, #071a31);
+}
+::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  border: 3px solid transparent;
+  background-clip: padding-box;
+  background-color: rgba(233, 241, 244, 0.22);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(233, 241, 244, 0.18) 40%, rgba(233, 241, 244, 0.32));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(224, 168, 58, 0.55);
+  background-image: linear-gradient(180deg, #f6d48a, #e0a83a 45%, #b9842a);
+}
+::-webkit-scrollbar-thumb:active {
+  background-image: linear-gradient(180deg, #ffe2a3, #e8b24a 45%, #c28c2c);
+}
+::-webkit-scrollbar-corner {
+  background: #071a31;
+}
+/* Firefox has no shaped thumbs; give it the same colours */
+@supports not selector(::-webkit-scrollbar) {
+  html {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(233, 241, 244, 0.4) #071a31;
+  }
+}
+
+@layer components {
+/* labels: set in the grotesk, capitals, tracked like a museum tag */
+.font-sc {
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  font-weight: 500;
+  font-size-adjust: cap-height 0.47;
+}
+
+.font-display {
+  letter-spacing: -0.01em;
+  font-weight: 400;
+}
+
+.rule-t { border-top: 1px solid var(--rule); }
+.rule-b { border-bottom: 1px solid var(--rule); }
+
+/* the exposure edge along the top of a sheet */
+.double-rule {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--print-faint) 12%, var(--print-faint) 88%, transparent);
+  opacity: 0.6;
+}
+
+.ruled {
+  background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 31px, rgba(233, 241, 244, 0.05) 31px, rgba(233, 241, 244, 0.05) 32px);
+}
+
+/* specimen tag: brass-rimmed, amber, never rotated for effect */
+.stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  font-family: var(--font-familjen), sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  font-weight: 600;
+  font-size-adjust: cap-height 0.45;
+  color: var(--amber);
+  border: 1px solid color-mix(in srgb, var(--amber) 60%, transparent);
+  padding: 0.35em 0.7em 0.3em;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--amber) 8%, transparent);
+}
+.stamp::before {
+  content: "";
+  width: 0.45em;
+  height: 0.45em;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 10px currentColor;
+}
+
+/* glass slide: the card surface of the archive */
+.pin-label {
+  position: relative;
+  background:
+    linear-gradient(180deg, rgba(233, 241, 244, 0.075), rgba(233, 241, 244, 0.03)),
+    var(--ground-2);
+  border: 1px solid rgba(233, 241, 244, 0.14);
+  border-radius: 3px;
+  box-shadow:
+    inset 0 1px 0 rgba(233, 241, 244, 0.1),
+    0 24px 48px -28px rgba(3, 12, 26, 0.9);
+}
+
+.link-ink {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  text-decoration-color: rgba(233, 241, 244, 0.3);
+  transition: text-decoration-color 0.2s, color 0.2s;
+}
+.link-ink:hover { text-decoration-color: var(--amber); }
+
+/* ------------------------------------------------------------------ buttons
+ * Every control is a piece of glass from the slide box: frosted glass for the
+ * main action, clear glass for the rest, a sheen of light crossing it on hover.
+ */
+.btn-ink,
+.btn-line,
+.btn-dark,
+.btn-amber {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  overflow: hidden;
+  white-space: nowrap;
+  border-radius: 999px;
+  padding: 0.92rem 1.5rem 0.88rem;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.012em;
+  line-height: 1;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.45s cubic-bezier(0.2, 0.8, 0.2, 1),
+    background 0.35s,
+    color 0.25s;
+}
+
+/* the sheen: a band of light that crosses the glass */
+.btn-ink::after,
+.btn-line::after,
+.btn-dark::after,
+.btn-amber::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.5) 48%, rgba(255, 255, 255, 0.12) 54%, transparent 70%);
+  transform: translateX(-130%);
+  transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.1, 1);
+  mix-blend-mode: soft-light;
+}
+.btn-ink:hover::after,
+.btn-line:hover::after,
+.btn-dark:hover::after,
+.btn-amber:hover::after {
+  transform: translateX(130%);
+}
+
+/* arrows travel a little */
+.btn-ink > [aria-hidden],
+.btn-line > [aria-hidden],
+.btn-dark > [aria-hidden],
+.btn-amber > [aria-hidden] {
+  display: inline-block;
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.btn-ink:hover > [aria-hidden]:last-child,
+.btn-line:hover > [aria-hidden]:last-child,
+.btn-dark:hover > [aria-hidden]:last-child,
+.btn-amber:hover > [aria-hidden]:last-child {
+  transform: translateX(4px);
+}
+
+.btn-ink:hover,
+.btn-line:hover,
+.btn-dark:hover,
+.btn-amber:hover {
+  transform: translateY(-1px);
+}
+.btn-ink:active,
+.btn-line:active,
+.btn-dark:active,
+.btn-amber:active {
+  transform: translateY(0) scale(0.975);
+  transition-duration: 0.12s;
+}
+
+/* frosted glass: the one main action */
+.btn-ink {
+  color: var(--ground-deep);
+  background: linear-gradient(180deg, #ffffff 0%, #eaf2f5 46%, #d4e2e9 100%);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    inset 0 -1px 0 rgba(13, 42, 76, 0.16),
+    0 0 0 1px rgba(233, 241, 244, 0.38),
+    0 14px 28px -14px rgba(2, 10, 22, 0.95),
+    0 2px 6px -2px rgba(2, 10, 22, 0.5);
+}
+.btn-ink:hover {
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    inset 0 -1px 0 rgba(13, 42, 76, 0.16),
+    0 0 0 1px rgba(224, 168, 58, 0.55),
+    0 0 0 6px rgba(224, 168, 58, 0.12),
+    0 18px 34px -14px rgba(2, 10, 22, 0.95);
+}
+
+/* clear glass, with an etched edge that warms to amber */
+.btn-line,
+.btn-amber {
+  color: var(--print);
+  background: linear-gradient(180deg, rgba(233, 241, 244, 0.1), rgba(233, 241, 244, 0.025));
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 10px 24px -16px rgba(2, 10, 22, 0.9);
+}
+.btn-line::before,
+.btn-amber::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(135deg, rgba(233, 241, 244, 0.6), rgba(233, 241, 244, 0.1) 42%, rgba(233, 241, 244, 0.08) 60%, rgba(233, 241, 244, 0.4));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  transition: background 0.35s;
+}
+.btn-line:hover {
+  background: linear-gradient(180deg, rgba(233, 241, 244, 0.16), rgba(233, 241, 244, 0.05));
+}
+.btn-line:hover::before {
+  background: linear-gradient(135deg, rgba(224, 168, 58, 0.95), rgba(224, 168, 58, 0.25) 45%, rgba(233, 241, 244, 0.15) 62%, rgba(224, 168, 58, 0.7));
+}
+
+/* amber glass: actions that stop or warn */
+.btn-amber {
+  color: var(--amber);
+  background: linear-gradient(180deg, rgba(224, 168, 58, 0.16), rgba(224, 168, 58, 0.04));
+}
+.btn-amber::before {
+  background: linear-gradient(135deg, rgba(224, 168, 58, 0.9), rgba(224, 168, 58, 0.2) 50%, rgba(224, 168, 58, 0.65));
+}
+.btn-amber:hover {
+  background: linear-gradient(180deg, rgba(224, 168, 58, 0.24), rgba(224, 168, 58, 0.08));
+}
+
+/* dark glass, for actions printed on the frosted label surfaces */
+.btn-dark {
+  color: var(--print);
+  background: linear-gradient(180deg, #17406e 0%, #0d2a4c 55%, #081b33 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 0 0 1px rgba(8, 27, 51, 0.6),
+    0 14px 26px -14px rgba(2, 10, 22, 0.9);
+}
+.btn-dark:hover {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 0 0 1px rgba(224, 168, 58, 0.7),
+    0 0 0 6px rgba(224, 168, 58, 0.15),
+    0 18px 32px -14px rgba(2, 10, 22, 0.9);
+}
+
+/* compact size for desks and toolbars */
+.btn-sm {
+  padding: 0.62rem 1.1rem 0.58rem;
+  font-size: 13.5px;
+  gap: 0.55rem;
+}
+
+/* a round, icon-only button the same height as .btn-sm */
+.btn-icon {
+  padding: 0;
+  width: 2.042rem;
+  height: 2.042rem;
+}
+
+.btn-ink:disabled,
+.btn-line:disabled,
+.btn-dark:disabled,
+.btn-amber:disabled {
+  cursor: not-allowed;
+  transform: none;
+  opacity: 0.42;
+  filter: saturate(0.6);
+}
+.btn-ink:disabled::after,
+.btn-line:disabled::after,
+.btn-dark:disabled::after,
+.btn-amber:disabled::after {
+  display: none;
+}
+
+/* filter chips: small clear glass, amber when chosen */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border-radius: 999px;
+  padding: 0.5rem 0.95rem 0.46rem;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--print-soft);
+  background: rgba(233, 241, 244, 0.04);
+  box-shadow: inset 0 0 0 1px rgba(233, 241, 244, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition: color 0.25s, background 0.25s, box-shadow 0.25s;
+}
+.chip:hover {
+  color: var(--print);
+  box-shadow: inset 0 0 0 1px rgba(233, 241, 244, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.chip[aria-checked="true"],
+.chip[aria-pressed="true"] {
+  color: var(--ground-deep);
+  background: linear-gradient(180deg, #f2c66a, var(--amber));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 6px 16px -8px rgba(224, 168, 58, 0.7);
+}
+
+/* pill fields that sit beside chips */
+.field-pill {
+  border-radius: 999px;
+  padding: 0.55rem 1rem;
+  font-size: 14px;
+  color: var(--print);
+  background: rgba(233, 241, 244, 0.04);
+  box-shadow: inset 0 0 0 1px rgba(233, 241, 244, 0.16), inset 0 2px 4px rgba(2, 10, 22, 0.35);
+  outline: none;
+  transition: box-shadow 0.25s;
+}
+.field-pill:focus {
+  box-shadow: inset 0 0 0 1px var(--amber), 0 0 0 4px rgba(224, 168, 58, 0.14);
+}
+
+/* the tag that pins itself on when a transaction lands */
+.pin-on { animation: pin-on 0.45s cubic-bezier(0.2, 0.9, 0.2, 1.1) both; }
+
+.rise { animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.1, 1) both; }
+
+.breathe { animation: breathe 14s ease-in-out infinite; transform-origin: 50% 50%; }
+
+
+}
+
+@keyframes pin-on {
+  0% { transform: translateY(-6px) scale(1.25); opacity: 0; }
+  60% { transform: translateY(0) scale(0.96); opacity: 1; }
+  100% { transform: none; opacity: 1; }
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes cylinder-fill {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+.cylinder-fill { animation: cylinder-fill 1.8s cubic-bezier(0.2, 0.7, 0.1, 1) both; }
+
+@keyframes breathe {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  50% { transform: rotate(2.5deg) scale(1.012); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .breathe, .rise, .pin-on, .cylinder-fill { animation: none; }
+  .btn-ink::after, .btn-line::after, .btn-dark::after, .btn-amber::after { display: none; }
+  .btn-ink, .btn-line, .btn-dark, .btn-amber { transition: none; }
+}
+
+/* inputs on blue */
+input, textarea, select { color: var(--print); }
+select option { background: var(--ground-2); }
+input[type="number"]::-webkit-inner-spin-button { opacity: 0.4; }

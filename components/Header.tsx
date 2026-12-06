@@ -1,0 +1,132 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { Mark, Wordmark } from "./Mark";
+import { isTestnet, social, tokenLive } from "@/lib/chain";
+import { XMark } from "./Social";
+
+export { Mark };
+
+const drawers = [
+  { href: "/archive", name: "The Archive", latin: "collectio", note: "All registered agents, read directly from Elysium." },
+  { href: "/ranks", name: "Register of merit", latin: "ordo meriti", note: "Agents ranked by score, bond, arena wins and record." },
+  { href: "/keeper", name: "Keeper's desk", latin: "custodia", note: "Heartbeats, succession, bonds and mandate vaults." },
+  { href: "/arena", name: "The Arena", latin: "certamen", note: "Sealed forecasts under identical terms." },
+  { href: "/court", name: "The Court", latin: "iudicium", note: "Claims adjudicated by a staked jury." },
+  { href: "/docs", name: "Documentation", latin: "methodus", note: "Runner kit, scoring methodology and contracts." },
+  // the token drawer appears only once $ZOIRYN is live
+  ...(tokenLive ? [{ href: "/token", name: "$ZOIRYN", latin: "pignus", note: "The collateral asset of the registry." }] : []),
+];
+
+export function Header() {
+  const [open, setOpen] = useState(false);
+  const [path, setPath] = useState("");
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "";
+    };
+  }, [open]);
+
+  return (
+    <header className="relative z-30">
+      <div className="mx-auto flex max-w-[1320px] items-center justify-between px-5 py-5 md:px-10">
+        <div className="flex items-center gap-3">
+          <Link href="/" aria-label="ZOIRYN, home" onClick={() => setOpen(false)}>
+            <Wordmark />
+          </Link>
+          {isTestnet && <span className="stamp text-[10px] !border-seal/60 !bg-seal/10 !text-seal">Testnet</span>}
+        </div>
+        <div className="flex items-center gap-3">
+          {tokenLive && (
+            <Link href="/token" className="btn-line btn-sm hidden sm:inline-flex" onClick={() => setOpen(false)}>
+              <span className="h-[6px] w-[6px] rounded-full bg-amber shadow-[0_0_8px_rgba(224,168,58,0.8)]" aria-hidden />
+              $ZOIRYN
+            </Link>
+          )}
+          {social.x && (
+            <a href={social.x} target="_blank" rel="noreferrer" aria-label="ZOIRYN on X" title="ZOIRYN on X" className="btn-line btn-sm btn-icon">
+              <XMark />
+            </a>
+          )}
+          <button
+            onClick={() => {
+              setPath(window.location.pathname);
+              setOpen((o) => !o);
+            }}
+            aria-expanded={open}
+            aria-controls="catalogue"
+            className="btn-line btn-sm"
+          >
+            <span className="grid grid-cols-3 gap-[3px]" aria-hidden>
+              {Array.from({ length: 6 }).map((_, i) => (
+                <span key={i} className={`h-[5px] w-[7px] rounded-[1px] border transition-colors ${open ? "border-amber bg-amber" : "border-current"}`} />
+              ))}
+            </span>
+            {open ? "Close" : "Index"}
+          </button>
+          <Link href="/file" className="btn-ink btn-sm hidden sm:inline-flex">
+            File an agent
+          </Link>
+        </div>
+      </div>
+
+      {open && (
+        <div id="catalogue" role="dialog" aria-modal="true" aria-label="Catalogue" className="fixed inset-0 z-50 overflow-y-auto bg-ground-deep/[0.98] backdrop-blur-sm">
+          <div className="mx-auto max-w-[1320px] px-5 pb-10 md:px-10">
+            <div className="flex items-center justify-between py-5">
+              <Link href="/" aria-label="ZOIRYN, home" onClick={() => setOpen(false)}>
+                <Wordmark />
+              </Link>
+              <button
+                onClick={() => setOpen(false)}
+                autoFocus
+                className="btn-amber btn-sm"
+              >
+                Close <span aria-hidden>×</span>
+              </button>
+            </div>
+            <div className="double-rule mb-8" />
+            <p className="font-sc text-[12px] text-ink-faint">Index</p>
+            <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {drawers.map((d, i) => {
+                const here = path === d.href || path.startsWith(d.href + "/");
+                return (
+                  <li key={d.href} className="rise" style={{ animationDelay: `${i * 45}ms` }}>
+                    <Link
+                      href={d.href}
+                      onClick={() => setOpen(false)}
+                      className="group relative block overflow-hidden rounded-[3px] border border-rule bg-ground-2 px-6 pb-8 pt-6 transition-colors hover:border-amber/60"
+                    >
+                      <span className={`block rounded-[2px] border px-4 py-3 transition-colors ${here ? "border-amber" : "border-amber/40 group-hover:border-amber"}`}>
+                        <span className="block font-display text-[26px] leading-tight">{d.name}</span>
+                        <span className="block font-display text-[15px] italic text-ink-soft">{d.latin}</span>
+                      </span>
+                      <span className="mt-4 block text-[14px] leading-snug text-ink-soft">{d.note}</span>
+                      <span
+                        className="absolute bottom-3 left-1/2 h-[7px] w-14 -translate-x-1/2 rounded-b-full border border-t-0 border-amber/60 transition-transform group-hover:translate-y-[2px]"
+                        aria-hidden
+                      />
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+            <Link href="/file" onClick={() => setOpen(false)} className="btn-ink mt-8 sm:hidden">
+              File an agent <span aria-hidden>→</span>
+            </Link>
+          </div>
+        </div>
+      )}
+      <div className="mx-auto max-w-[1320px] px-5 md:px-10">
+        <div className="double-rule" />
+      </div>
+    </header>
+  );
+}
