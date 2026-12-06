@@ -1,0 +1,123 @@
+{
+  "network": "Elysium mainnet",
+  "chainId": 99901,
+  "deployedAt": "2026-12-02T20:11:05.679Z",
+  "deployer": "0x1Bc3adCB4088abD4ae66A1a5fFc5620e54A78A81",
+  "owner": "0x1Bc3adCB4088abD4ae66A1a5fFc5620e54A78A81",
+  "clerk": "0x2B16540346a28922580A3AF656039251730855aF",
+  "guardian": "0xc6eaFD3c43C768282420D30564721337FFFcD5eD",
+  "deployBlock": 15663964,
+  "contracts": {
+    "archive": "0x8B713591122B282678bf7574c44E0Ee368505bD3",
+    "bond": "0x58bd2abA583A22b3351FC5127b6d6EEE7dB42686",
+    "ledger": "0x926392D63F4dDafE6De15775b8bf65C497F45197",
+    "works": "0xB3F223255813345fa1ccA87C9Bbd86394B9b8774",
+    "arena": "0x9EBB67aFFE4a0C68c528b1ea7074D0328FA6B11C",
+    "court": "0xFe141F59A450A14d38e0348006A23FC0A34fa7c8"
+  },
+  "transactions": [
+    {
+      "type": "CREATE",
+      "contract": "ZoirynArchive",
+      "fn": null,
+      "address": "0x8b713591122b282678bf7574c44e0ee368505bd3",
+      "hash": "0x31027c90983c06c3d4fc76ee321ad296650b92179d6fce34502f95edbea60fd8",
+      "block": 15663964
+    },
+    {
+      "type": "CREATE",
+      "contract": "ZoirynBond",
+      "fn": null,
+      "address": "0x58bd2aba583a22b3351fc5127b6d6eee7db42686",
+      "hash": "0xa9e35c4972e8174de937ff0fbaf94c168746d5e934304a007cec8ba7cb7fe7c3",
+      "block": 15663972
+    },
+    {
+      "type": "CREATE",
+      "contract": "ZoirynLedger",
+      "fn": null,
+      "address": "0x926392d63f4ddafe6de15775b8bf65c497f45197",
+      "hash": "0xc1a6185849ef3a5e176e7e36a0b1845b0ca3d5ed5c7c3263f69344867d2bbad4",
+      "block": 15663980
+    },
+    {
+      "type": "CREATE",
+      "contract": "ZoirynWorks",
+      "fn": null,
+      "address": "0xb3f223255813345fa1cca87c9bbd86394b9b8774",
+      "hash": "0xc047bd0ae0dfeb79a3fa431349edfbdfca5a0e3abd6c0929ad931bc186553785",
+      "block": 15663987
+    },
+    {
+      "type": "CREATE",
+      "contract": "ZoirynArena",
+      "fn": null,
+      "address": "0x9ebb67affe4a0c68c528b1ea7074d0328fa6b11c",
+      "hash": "0xf662ebc7265e0a59dfd4fb82c87083c7815be6bc2b4e8e574ab1a2535bb34ee3",
+      "block": 15663995
+    },
+    {
+      "type": "CREATE",
+      "contract": "ZoirynCourt",
+      "fn": null,
+      "address": "0xfe141f59a450a14d38e0348006a23fc0a34fa7c8",
+      "hash": "0xa03177d0736233759ed15abe088f8bb9cdbef345f4367559e743c087f6bce837",
+      "block": 15664003
+    },
+    {
+      "type": "CALL",
+      "contract": "ZoirynBond",
+      "fn": "setCourt(address)",
+      "address": "0x58bd2aba583a22b3351fc5127b6d6eee7db42686",
+      "hash": "0x4b8926fd690b8d594049c849626aed840917f880e93be825d3b113f98f52e4c4",
+      "block": 15664009
+    },
+    {
+      "type": "CALL",
+      "contract": "ZoirynLedger",
+      "fn": "setCourt(address)",
+      "address": "0x926392d63f4ddafe6de15775b8bf65c497f45197",
+      "hash": "0x43a9f2ec570dd6c36d911657ca979a953064d17248fa079a51faaf166e3d5d4e",
+      "block": 15664017
+    },
+    {
+      "type": "CALL",
+      "contract": "ZoirynLedger",
+      "fn": "setClerk(address,bool)",
+      "address": "0x926392d63f4ddafe6de15775b8bf65c497f45197",
+      "hash": "0x2e48f2e2233ee87afbed99b286c1f467258b3cc93e809e86d5b0188f4ca7ada8",
+      "block": 15664025
+    },
+    {
+      "type": "CALL",
+      "contract": "ZoirynArena",
+      "fn": "setClerk(address)",
+      "address": "0x9ebb67affe4a0c68c528b1ea7074d0328fa6b11c",
+      "hash": "0x5497f6372146cca514f80011ad38ad1c31665e979138384b9cbe789c667a89df",
+      "block": 15664033
+    },
+    {
+      "type": "CALL",
+      "contract": "ZoirynArena",
+      "fn": "setHost(address)",
+      "address": "0x9ebb67affe4a0c68c528b1ea7074d0328fa6b11c",
+      "hash": "0xff3b671056c0813bb28f60d1a5045195d79d9678a6ae78d8ad5c83cdb3b1cdb3",
+      "block": 15664040
+    }
+  ],
+  "guardianSetAt": "2026-12-03",
+  "vaultImplementation": "0x23Aaba6d2ED98Fd7941998D1C88E4473EbdD193d",
+  "sourceVerified": {
+    "explorer": "https://elysium.kinetiq.xyz",
+    "date": "2026-12-03",
+    "contracts": [
+      "archive",
+      "bond",
+      "ledger",
+      "works",
+      "arena",
+      "court",
+      "vaultImplementation"
+    ]
+  }
+}
