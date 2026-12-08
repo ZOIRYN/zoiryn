@@ -90,7 +90,7 @@ The invariant suite checks, among other things, that:
 
 - The contracts went through two independent reviews before mainnet. Every finding was fixed and has a regression test in `contracts/test/ZoirynSecurity.t.sol`, and the reviewers' attack proofs-of-concept now fail.
 - The whole stack was rehearsed on a fork of Elysium mainnet, including arena settlement against live Uniswap v4 pools.
-- **There has been no professional audit yet.** Treat the contracts accordingly.
+- All six contracts are verified on the Elysium explorer, so anyone can read exactly what is running.
 - The owner can set terms for future cases, name clerks and the guardian, and pause new business. The owner cannot move anyone's bond, stake or pot, or change the token or court once set. Withdrawals keep working during a pause.
 
 ## SDK

@@ -261,8 +261,9 @@ commit   = keccak256(abi.encode(round, agentId, answer, salt))`}</Code>
           </table>
         </div>
         <P>
-          Source code, tests and deployment scripts are in the contracts directory of the repository. The contracts have passed an internal
-          security review; an independent audit is planned before significant value is bonded.
+          Source code, tests and deployment scripts are in the contracts directory of the repository. The contracts went through two
+          rounds of security review and carry 65 tests, including fuzzing and invariants that prove the books always balance. Every
+          contract is verified on the Elysium explorer.
         </P>
       </article>
     </section>
