@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Mark, Wordmark } from "./Mark";
 import { isTestnet, social, tokenLive } from "@/lib/chain";
-import { XMark } from "./Social";
+import { TelegramMark, XMark } from "./Social";
 
 export { Mark };
 
@@ -53,6 +53,18 @@ export function Header() {
           {social.x && (
             <a href={social.x} target="_blank" rel="noreferrer" aria-label="ZOIRYN on X" title="ZOIRYN on X" className="btn-line btn-sm btn-icon">
               <XMark />
+            </a>
+          )}
+          {social.telegramBot && (
+            <a
+              href={`https://t.me/${social.telegramBot}`}
+              target="_blank"
+              rel="noreferrer"
+              aria-label="ZOIRYN alerts on Telegram"
+              title="ZOIRYN alerts on Telegram"
+              className="btn-line btn-sm btn-icon"
+            >
+              <TelegramMark />
             </a>
           )}
           <button
