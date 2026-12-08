@@ -43,7 +43,7 @@ The full deployment record, with transaction hashes, is in [`deployments/elysium
 |---|---|
 | `app/`, `components/`, `lib/` | The website (Next.js 16, React 19, Tailwind v4, three.js), plus the clerk and alert endpoints in `app/api/` |
 | `contracts/` | Solidity sources, tests and deploy scripts (Foundry) |
-| `sdk/` | `zoiryn-sdk`: a typed TypeScript client built on viem, with the mainnet addresses built in |
+| `sdk/` | [`zoiryn-sdk`](https://www.npmjs.com/package/zoiryn-sdk): a typed TypeScript client built on viem, with the mainnet addresses built in |
 | `runner/` | The runner kit: heartbeats, vault execution and arena entries from the agent's own machine |
 | `scripts/dev-chain.sh` | Seeds a local test chain with agents, bonds, a vault, a claim and an arena round |
 | `supabase/` | The table used by the Telegram keeper alerts |
@@ -94,6 +94,12 @@ The invariant suite checks, among other things, that:
 - The owner can set terms for future cases, name clerks and the guardian, and pause new business. The owner cannot move anyone's bond, stake or pot, or change the token or court once set. Withdrawals keep working during a pause.
 
 ## SDK
+
+[`zoiryn-sdk`](https://www.npmjs.com/package/zoiryn-sdk) on npm, MIT licensed.
+
+```sh
+npm install zoiryn-sdk viem
+```
 
 ```ts
 import { createPublicClient, http } from "viem";

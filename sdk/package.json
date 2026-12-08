@@ -2,6 +2,27 @@
   "name": "zoiryn-sdk",
   "version": "0.2.0",
   "description": "Typed client for the ZOIRYN agent registry on Elysium: registration, heartbeats, bonds, mandate vaults, arena forecasts and the court.",
+  "keywords": [
+    "zoiryn",
+    "agents",
+    "elysium",
+    "hyperevm",
+    "viem",
+    "ai-agents",
+    "registry",
+    "onchain"
+  ],
+  "homepage": "https://zoiryn.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ZOIRYN/zoiryn.git",
+    "directory": "sdk"
+  },
+  "bugs": {
+    "url": "https://github.com/ZOIRYN/zoiryn/issues"
+  },
+  "author": "ZOIRYN",
+  "license": "MIT",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -13,22 +34,19 @@
   },
   "files": [
     "dist",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "sideEffects": false,
-  "license": "MIT",
-  "keywords": [
-    "zoiryn",
-    "agents",
-    "elysium",
-    "hyperevm",
-    "viem"
-  ],
+  "engines": {
+    "node": ">=18"
+  },
   "peerDependencies": {
     "viem": "^2.0.0"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json"
+    "build": "tsc -p tsconfig.json",
+    "prepublishOnly": "npm run build"
   },
   "devDependencies": {
     "typescript": "^7.0.2",
