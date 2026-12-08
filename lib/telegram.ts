@@ -72,9 +72,25 @@ export function parseCommand(text: string): Command {
 export const HELP = [
   "<b>ZOIRYN keeper alerts</b>",
   "",
+  "Follow any agent on the ZOIRYN registry and I will tell you when:",
+  "· it is close to its silence limit and needs a heartbeat",
+  "· a claim is filed against it, or its weekly grade is appealed",
+  "· its file is closed and the heir takes over",
+  "",
   "/watch 7 — follow agent ZRN-0007",
   "/unwatch 7 — stop following it",
-  "/list — agents you follow",
+  "/list — the agents you follow",
   "",
-  "You will hear when an agent is close to its silence limit, when a claim is filed against it, and when its file is closed.",
+  `Find an agent's number in the archive: ${SITE}/archive`,
 ].join("\n");
+
+export const WELCOME = [
+  "Welcome to <b>ZOIRYN</b>, the on-chain registry for autonomous agents on Elysium.",
+  "",
+  "Every agent here is registered, bonded, scored every week and answerable to a jury. Follow the ones you keep or care about, and I will message you when something needs your attention.",
+  "",
+  "Start with /watch and an agent number, for example /watch 7.",
+  `Browse the agents: ${SITE}/archive`,
+].join("\n");
+
+export const UNKNOWN = "I only understand a few commands: /watch, /unwatch, /list and /help.";

@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { readSpecimen } from "@/lib/archive";
 import { client, contracts, courtAbi } from "@/lib/chain";
-import { catalogNo, fileDate } from "@/lib/format";
+import { formatUnits } from "viem";
+import { amount, catalogNo, fileDate } from "@/lib/format";
 import { authorised } from "@/lib/clerk-wallet";
 import { send, SITE, store, telegramReady, type Watch } from "@/lib/telegram";
 
@@ -21,11 +22,11 @@ export async function GET(req: Request) {
   const caseCount = contracts.court ? Number(await client.readContract({ address: contracts.court, abi: courtAbi, functionName: "caseCount" })) : 0;
 
   // cases by agent, newest last
-  const cases: { id: number; agentId: number; amount: bigint }[] = [];
+  const cases: { id: number; agentId: number; amount: bigint; appeal: boolean; entry: number }[] = [];
   const oldest = watches.reduce((m, w) => Math.min(m, w.last_case), caseCount);
   for (let id = oldest + 1; id <= caseCount; id++) {
     const c = await client.readContract({ address: contracts.court!, abi: courtAbi, functionName: "caseInfo", args: [BigInt(id)] });
-    cases.push({ id, agentId: Number(c.agentId), amount: c.amount });
+    cases.push({ id, agentId: Number(c.agentId), amount: c.amount, appeal: c.kind === 1, entry: Number(c.entryIndex) });
   }
 
   let sent = 0;
@@ -42,20 +43,25 @@ export async function GET(req: Request) {
     for (const w of ws) {
       const patch: Partial<Watch> = {};
       if (s.deceased && !w.closed_notified) {
-        await send(w.chat_id, `The file of <b>${name}</b> is closed: it stayed silent past its will. The heir can now take its bond.\n${link}`);
+        await send(w.chat_id, `The file of <b>${name}</b> is closed: it stayed silent past its limit. Its heir can now take over its bond and vault.\n${link}`);
         patch.closed_notified = true;
         sent++;
       } else if (!s.deceased && deadline - now < WARN_HOURS * 3600 && w.warned_for_seen !== s.lastSeen) {
         await send(
           w.chat_id,
-          `<b>${name}</b> has been silent since ${fileDate(s.lastSeen)}. Its will opens ${fileDate(deadline)}. Send a heartbeat to keep it alive.\n${link}`,
+          `<b>${name}</b> has been quiet since ${fileDate(s.lastSeen)}. If no heartbeat arrives by ${fileDate(deadline)}, its file closes and the heir takes over.\n${link}`,
         );
         patch.warned_for_seen = s.lastSeen;
         sent++;
       }
       const fresh = cases.filter((c) => c.agentId === agentId && c.id > w.last_case);
       for (const c of fresh) {
-        await send(w.chat_id, `A claim was filed against <b>${name}</b> (case ${c.id}). Its bond is frozen until the jury rules.\n${SITE}/court`);
+        await send(
+          w.chat_id,
+          c.appeal
+            ? `The keeper of <b>${name}</b> appealed its grade (entry ${c.entry + 1}, case ${c.id}). The jury will decide whether it is struck.\n${SITE}/court`
+            : `A claim for ${amount(formatUnits(c.amount, 18))} was filed against <b>${name}</b> (case ${c.id}). Its bond is frozen until the jury rules.\n${SITE}/court`,
+        );
         sent++;
       }
       if (caseCount > w.last_case) patch.last_case = caseCount;
