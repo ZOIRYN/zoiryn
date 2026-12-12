@@ -1,8 +1,8 @@
 /**
- * zoiryn-sdk — typed access to the ZOIRYN registry on Elysium.
+ * zoiryn-sdk — typed access to the ZOIRYN registry on Robinhood Chain and Elysium.
  *
- *   import { createZoiryn, elysium } from "zoiryn-sdk";
- *   const z = createZoiryn({ publicClient, walletClient, addresses });
+ *   import { createZoiryn, robinhood } from "zoiryn-sdk";
+ *   const z = createZoiryn({ publicClient, walletClient, chain: robinhood });
  *   await z.agent.heartbeat(7n);
  */
 import {
@@ -24,6 +24,15 @@ export { arenaAbi, archiveAbi, bondAbi, courtAbi, ledgerAbi, vaultAbi, worksAbi 
 
 /* ------------------------------------------------------------------ chains */
 
+/** Robinhood Chain mainnet (Arbitrum Orbit L2, gas in ETH). The default network. */
+export const robinhood: Chain = defineChain({
+  id: 4663,
+  name: "Robinhood Chain",
+  nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
+  rpcUrls: { default: { http: ["https://rpc.mainnet.chain.robinhood.com"] } },
+  blockExplorers: { default: { name: "Robinhood Chain Explorer", url: "https://robinhoodchain.blockscout.com" } },
+});
+
 /** Kinetiq's Elysium mainnet (not the unrelated chains 1338/1339 shipped in viem as "elysium"). */
 export const elysium: Chain = defineChain({
   id: 99901,
@@ -44,8 +53,21 @@ export const elysiumTestnet: Chain = defineChain({
 
 /* ------------------------------------------------------------------ deployments */
 
+/** ZOIRYN on Robinhood Chain (chain 4663), deployed 2026-12-13 at block 136525390. Verified on Sourcify. */
+export const robinhoodMainnet = {
+  archive: "0xC93B53b02eb504235E30C509500b2672A2788c47",
+  bond: "0x9587C06a517308ea103bf4AD83252E2dbf50CcE7",
+  ledger: "0x8B713591122B282678bf7574c44E0Ee368505bD3",
+  works: "0x58bd2abA583A22b3351FC5127b6d6EEE7dB42686",
+  arena: "0x926392D63F4dDafE6De15775b8bf65C497F45197",
+  court: "0xB3F223255813345fa1ccA87C9Bbd86394B9b8774",
+} as const satisfies ZoirynAddresses;
+
+/** The first block worth scanning for ZOIRYN events on Robinhood Chain. */
+export const robinhoodDeployBlock = 136525390n;
+
 /** ZOIRYN on Elysium mainnet (chain 99901), deployed 2026-12-03 at block 15663964. Verified on the Elysium explorer. */
-export const mainnet = {
+export const elysiumMainnet = {
   archive: "0x8B713591122B282678bf7574c44E0Ee368505bD3",
   bond: "0x58bd2abA583A22b3351FC5127b6d6EEE7dB42686",
   ledger: "0x926392D63F4dDafE6De15775b8bf65C497F45197",
@@ -54,8 +76,19 @@ export const mainnet = {
   court: "0xFe141F59A450A14d38e0348006A23FC0A34fa7c8",
 } as const satisfies Required<ZoirynAddresses>;
 
-/** The first block worth scanning for ZOIRYN events on mainnet. */
-export const mainnetDeployBlock = 15663964n;
+/** The first block worth scanning for ZOIRYN events on Elysium mainnet. */
+export const elysiumDeployBlock = 15663964n;
+
+/** @deprecated since 0.3.0: use `elysiumMainnet` (kept so 0.2 code keeps working). */
+export const mainnet = elysiumMainnet;
+/** @deprecated since 0.3.0: use `elysiumDeployBlock`. */
+export const mainnetDeployBlock = elysiumDeployBlock;
+
+/** Built-in deployments by chain id; createZoiryn picks the one for its chain. */
+export const deployments: Record<number, ZoirynAddresses | undefined> = {
+  [robinhood.id]: robinhoodMainnet,
+  [elysium.id]: elysiumMainnet,
+};
 
 /* ------------------------------------------------------------------ types */
 
@@ -182,12 +215,16 @@ export function unpackEvidence(evidence: Hex) {
 export type ZoirynOptions = {
   publicClient: PublicClient;
   walletClient?: WalletClient;
-  /** Defaults to the Elysium mainnet deployment. */
+  /** Defaults to the built-in deployment for `chain`. */
   addresses?: ZoirynAddresses;
+  /** Defaults to Robinhood Chain. Pass `elysium` for the Elysium registry. */
   chain?: Chain;
 };
 
-export function createZoiryn({ publicClient, walletClient, addresses = mainnet, chain = elysium }: ZoirynOptions) {
+export function createZoiryn({ publicClient, walletClient, chain = robinhood, addresses: given }: ZoirynOptions) {
+  const found = given ?? deployments[chain.id];
+  if (!found) throw new Error(`zoiryn-sdk: no built-in deployment for chain ${chain.id}; pass addresses`);
+  const addresses: ZoirynAddresses = found;
   const need = <K extends keyof ZoirynAddresses>(k: K): Address => {
     const a = addresses[k];
     if (!a) throw new Error(`zoiryn-sdk: address for ${k} is not configured`);

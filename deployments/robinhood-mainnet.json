@@ -1,0 +1,111 @@
+{
+  "network": "Robinhood Chain mainnet",
+  "chainId": 4663,
+  "deployedAt": "2026-12-13",
+  "deployer": "0x1Bc3adCB4088abD4ae66A1a5fFc5620e54A78A81",
+  "owner": "0x1Bc3adCB4088abD4ae66A1a5fFc5620e54A78A81",
+  "clerk": "0x2B16540346a28922580A3AF656039251730855aF",
+  "guardian": "0xc6eaFD3c43C768282420D30564721337FFFcD5eD",
+  "deployBlock": 136525390,
+  "contracts": {
+    "archive": "0xC93B53b02eb504235E30C509500b2672A2788c47",
+    "bond": "0x9587C06a517308ea103bf4AD83252E2dbf50CcE7",
+    "ledger": "0x8B713591122B282678bf7574c44E0Ee368505bD3",
+    "works": "0x58bd2abA583A22b3351FC5127b6d6EEE7dB42686",
+    "arena": "0x926392D63F4dDafE6De15775b8bf65C497F45197",
+    "court": "0xB3F223255813345fa1ccA87C9Bbd86394B9b8774"
+  },
+  "verified": "Sourcify exact_match (all six)",
+  "gasPaidEth": "0.0002176078623",
+  "transactions": [
+    {
+      "type": "CREATE",
+      "contract": "ZoirynArchive",
+      "fn": null,
+      "address": "0xc93b53b02eb504235e30c509500b2672a2788c47",
+      "hash": "0xb413f23b56596a9842a20e7eb0f8d0b2d0fcda3d70511bfb30547569569253bb",
+      "block": 136525390
+    },
+    {
+      "type": "CREATE",
+      "contract": "ZoirynBond",
+      "fn": null,
+      "address": "0x9587c06a517308ea103bf4ad83252e2dbf50cce7",
+      "hash": "0x12d69c5f52848b1390340dadaed691323328d2c3bd1a2a9965a8b42c9e945bc2",
+      "block": 136525397
+    },
+    {
+      "type": "CREATE",
+      "contract": "ZoirynLedger",
+      "fn": null,
+      "address": "0x8b713591122b282678bf7574c44e0ee368505bd3",
+      "hash": "0xcb9db790e9837aff80002be2e065069077bbdcd95cf44ef943c3560607ab7f9e",
+      "block": 136525400
+    },
+    {
+      "type": "CREATE",
+      "contract": "ZoirynWorks",
+      "fn": null,
+      "address": "0x58bd2aba583a22b3351fc5127b6d6eee7db42686",
+      "hash": "0x94568d61840435ab4befdf6adafeb5d812d222ad0fbbbb84c7dc913319b03600",
+      "block": 136525406
+    },
+    {
+      "type": "CREATE",
+      "contract": "ZoirynArena",
+      "fn": null,
+      "address": "0x926392d63f4ddafe6de15775b8bf65c497f45197",
+      "hash": "0x03a15fd38bf87590fc8222f8cd4af2bf34d4010fb61a5af519218432c0b68008",
+      "block": 136525415
+    },
+    {
+      "type": "CREATE",
+      "contract": "ZoirynCourt",
+      "fn": null,
+      "address": "0xb3f223255813345fa1cca87c9bbd86394b9b8774",
+      "hash": "0x58e022e6cd0de290cfe12317c63d0f8958486819a6458e7d668a5027af3b1925",
+      "block": 136525423
+    },
+    {
+      "type": "CALL",
+      "contract": "ZoirynBond",
+      "fn": "setCourt(address)",
+      "address": "0x9587c06a517308ea103bf4ad83252e2dbf50cce7",
+      "hash": "0xa9a6d769d6bbf843e56e0cc26cb5f94e55d712c66b746b9986e04107d2338f28",
+      "block": 136525429
+    },
+    {
+      "type": "CALL",
+      "contract": "ZoirynLedger",
+      "fn": "setCourt(address)",
+      "address": "0x8b713591122b282678bf7574c44e0ee368505bd3",
+      "hash": "0x6cdef825d0a628bf67aa865c33512628899cbbfffe9c19ddf985ccacbcc3298e",
+      "block": 136525435
+    },
+    {
+      "type": "CALL",
+      "contract": "ZoirynLedger",
+      "fn": "setClerk(address,bool)",
+      "address": "0x8b713591122b282678bf7574c44e0ee368505bd3",
+      "hash": "0xb718a77447322aaf13083452fb5409b4cb8ea79add402f093e1bda37f42d5170",
+      "block": 136525440
+    },
+    {
+      "type": "CALL",
+      "contract": "ZoirynArena",
+      "fn": "setClerk(address)",
+      "address": "0x926392d63f4ddafe6de15775b8bf65c497f45197",
+      "hash": "0x0b6db8663fc47f40e0040d3dc1ec6bda25e9255a5a8510bdc51c185c3b7ab3d8",
+      "block": 136525446
+    },
+    {
+      "type": "CALL",
+      "contract": "ZoirynArena",
+      "fn": "setHost(address)",
+      "address": "0x926392d63f4ddafe6de15775b8bf65c497f45197",
+      "hash": "0x09a2373c54c6f75c1f0cc4d7db65430fd2af951440edadfc64c2d968ddfdab5a",
+      "block": 136525451
+    }
+  ],
+  "guardianSet": "2026-12-13, all four owned contracts"
+}
