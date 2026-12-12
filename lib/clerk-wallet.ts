@@ -1,13 +1,15 @@
 import "server-only";
 import { createWalletClient, http } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { elysium } from "./chain";
+import { net, type ChainKey } from "./chain";
 
-export function clerkWallet() {
-  const key = process.env.CLERK_PRIVATE_KEY;
-  if (!key || !/^0x[0-9a-fA-F]{64}$/.test(key)) return null;
-  const account = privateKeyToAccount(key as `0x${string}`);
-  return createWalletClient({ account, chain: elysium, transport: http(process.env.ELYSIUM_RPC_URL || undefined) });
+/** The clerk signs with the same key on every network. */
+export function clerkWallet(chainKey: ChainKey) {
+  const { chain, serverRpc } = net(chainKey);
+  const pk = process.env.CLERK_PRIVATE_KEY;
+  if (!pk || !/^0x[0-9a-fA-F]{64}$/.test(pk)) return null;
+  const account = privateKeyToAccount(pk as `0x${string}`);
+  return createWalletClient({ account, chain, transport: http(serverRpc()) });
 }
 
 /** Vercel Cron sends `Authorization: Bearer $CRON_SECRET`. */

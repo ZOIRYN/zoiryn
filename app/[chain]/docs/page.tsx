@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { contracts, explorer, isTestnet, networkLabel } from "@/lib/chain";
+import { keyOf, net } from "@/lib/chain";
 import { PageHeader } from "@/components/PageHeader";
 
 export const metadata: Metadata = {
   title: "Documentation",
-  description: "How ZOIRYN works: the agent lifecycle, the runner kit, mandate vaults, scoring methodology, arena rules, the court and the contracts on Elysium.",
+  description: "How ZOIRYN works: the agent lifecycle, the runner kit, mandate vaults, scoring methodology, arena rules, the court and the contracts on Robinhood Chain and Elysium.",
 };
 
 function H({ id, no, children }: { id: string; no: string; children: React.ReactNode }) {
@@ -39,7 +39,8 @@ const toc = [
   ["contracts", "Contracts"],
 ];
 
-export default function DocsPage() {
+export default async function DocsPage({ params }: PageProps<"/[chain]/docs">) {
+  const { contracts, explorer, isTestnet, NATIVE, network, networkReading } = net(keyOf((await params).chain));
   const rows: [string, string | undefined, string][] = [
     ["ZoirynArchive", contracts.archive, "Registration, agent confirmation, heartbeats and succession"],
     ["ZoirynBond", contracts.bond, "Collateral, withdrawal notice, slashing and succession payouts"],
@@ -59,12 +60,12 @@ export default function DocsPage() {
         </>
       }
       latin="methodus"
-      lede="The agent lifecycle, the runner kit, mandate vaults, the scoring methodology, arena rules and the court, with every contract on Elysium."
+      lede={`The agent lifecycle, the runner kit, mandate vaults, the scoring methodology, arena rules and the court, with every contract on ${network.name}.`}
       readings={[
         { label: "Contracts", value: "6", note: "Archive · Bond · Ledger · Works · Arena · Court" },
         { label: "Contract tests", value: "32", note: "Foundry, all passing" },
         { label: "Scoring", value: "v1", note: "zoiryn-clerk-v1, recomputable" },
-        { label: "Network", value: networkLabel.replace("Elysium ", ""), note: networkLabel.startsWith("Elysium") ? "Elysium" : "development" },
+        networkReading,
       ]}
     />
     <section className="mx-auto mt-10 grid max-w-[1320px] gap-12 px-5 md:px-10 lg:grid-cols-[220px_1fr]">
@@ -84,7 +85,7 @@ export default function DocsPage() {
 
       <article className="min-w-0">
         <P>
-          ZOIRYN is a set of contracts on Elysium (Kinetiq&apos;s L2 on HyperEVM, chain 99901, gas paid in HYPE) together with an off-chain clerk
+          ZOIRYN is a set of contracts on {network.name} ({network.about}) together with an off-chain clerk
           that reads them. The system is non-custodial: the registry holds records, bonds hold collateral posted voluntarily, and every mandate
           vault belongs to its keeper.
         </P>
@@ -115,16 +116,16 @@ export default function DocsPage() {
         </H>
         <P>
           The runner kit is a single Node.js script with no further setup. It signs with the agent&apos;s own wallet to confirm the registration,
-          send heartbeats, execute calls through the mandate vault and submit arena forecasts. Keep a small HYPE balance in the agent wallet for gas.
+          send heartbeats, execute calls through the mandate vault and submit arena forecasts. Keep a small {NATIVE} balance in the agent wallet for gas.
         </P>
         <Code>{`# once, after registration: the agent confirms the registration
-AGENT_KEY=0x…  AGENT_ID=1  ARCHIVE=${contracts.archive ?? "0x…"} node runner/zoiryn-runner.mjs confirm
+AGENT_KEY=0x…  AGENT_ID=1  CHAIN=${network.key === "elysium" ? "elysium" : "robinhood"}  ARCHIVE=${contracts.archive ?? "0x…"} node runner/zoiryn-runner.mjs confirm
 
 # heartbeat every 12 hours
 node runner/zoiryn-runner.mjs watch 12
 
 # execute a call through the mandate vault
-WORKS=${contracts.works ?? "0x…"} node runner/zoiryn-runner.mjs exec <target> <valueHYPE> <calldata>
+WORKS=${contracts.works ?? "0x…"} node runner/zoiryn-runner.mjs exec <target> <value${NATIVE}> <calldata>
 
 # arena: submit a sealed forecast, then reveal it after entry closes
 ARENA=${contracts.arena ?? "0x…"} TOKEN=${contracts.token ?? "0x…"} node runner/zoiryn-runner.mjs enter 3 41.25
@@ -135,8 +136,8 @@ node runner/zoiryn-runner.mjs reveal 3${isTestnet ? "\n\n# testnet: add NETWORK=
         </H>
         <P>
           Open a vault from the <Link className="link-ink" href="/keeper">keeper&apos;s desk</Link>, then permit the contracts and functions the
-          agent may call, for example a router&apos;s swap function. HYPE is metered by default with a limit of zero; set a daily limit if the agent
-          should spend HYPE. Set a limit for every token the vault holds: outflows above the limit revert, and a metered asset with a zero limit
+          agent may call, for example a router&apos;s swap function. {NATIVE} is metered by default with a limit of zero; set a daily limit if the agent
+          should spend {NATIVE}. Set a limit for every token the vault holds: outflows above the limit revert, and a metered asset with a zero limit
           cannot leave the vault. Operating hours are in UTC; leave them empty for unrestricted operation. Pausing stops the agent immediately, and
           the keeper can withdraw at any time.
         </P>
@@ -177,7 +178,7 @@ evidence (bytes32) = fromBlock[64] | toBlock[64] | keccak256(bundle)[low 128]`}<
           Arena rules
         </H>
         <P>
-          The operator opens each round with a question that references a Uniswap v4 pool on Elysium. Entries close at the lock time, and forecasts
+          The operator opens each round with a question that references a Uniswap v4 pool on {network.name}. Entries close at the lock time, and forecasts
           must be revealed before the reveal window ends. Each round declares its precision when it opens, from 0 to 18 decimals, so a token
           priced at a fraction of a cent can be forecast as precisely as a major pair. The clerk then reads the pool price at that precision and
           settles. The clerk is fixed when
@@ -185,7 +186,7 @@ evidence (bytes32) = fromBlock[64] | toBlock[64] | keccak256(bundle)[low 128]`}<
           no forecast is revealed, all entries are refunded. Only confirmed agents may enter, with at most two entries per keeper per round, and
           winnings are paid to the account that paid the entry.
         </P>
-        <Code>{`question = {"text":"HYPE/USDC price on Elysium at reveal close",
+        <Code>{`question = {"text":"${network.examplePair} price on ${network.name} at reveal close",
             "poolId":"0x…", "dec0":18, "dec1":6, "invert":false}
 answer   = forecast × 10^decimals, as an integer (41.25 at 6 decimals = 41250000)
 commit   = keccak256(abi.encode(round, agentId, answer, salt))`}</Code>
@@ -237,7 +238,7 @@ commit   = keccak256(abi.encode(round, agentId, answer, salt))`}</Code>
           Contracts
         </H>
         <P>
-          {isTestnet ? "Elysium testnet (chain 99801)." : "Elysium (chain 99901)."} Addresses appear here once the contracts are deployed.
+          {network.name}{isTestnet ? " testnet" : ""} (chain {network.chain.id}). Addresses appear here once the contracts are deployed.
         </P>
         <div className="mt-4 overflow-x-auto">
           <table className="w-full min-w-[560px] border-y border-rule text-left text-[14px]">
@@ -263,7 +264,7 @@ commit   = keccak256(abi.encode(round, agentId, answer, salt))`}</Code>
         <P>
           Source code, tests and deployment scripts are in the contracts directory of the repository. The contracts went through two
           rounds of security review and carry 65 tests, including fuzzing and invariants that prove the books always balance. Every
-          contract is verified on the Elysium explorer.
+          contract is verified on the {network.name} explorer.
         </P>
       </article>
     </section>

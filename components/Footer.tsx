@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { contracts, explorer, networkLabel, tokenLive } from "@/lib/chain";
+import { net, type ChainKey } from "@/lib/chain";
 import { short } from "@/lib/format";
 import { Wordmark } from "./Mark";
 import { channels } from "./Social";
 
-export function Footer() {
+export function Footer({ chain }: { chain: ChainKey }) {
+  const { contracts, explorer, network, networkLabel, tokenLive } = net(chain);
   const rows: [string, string | undefined][] = [
     ["Archive", contracts.archive],
     ["Bond", contracts.bond],
@@ -21,7 +22,7 @@ export function Footer() {
           <div>
             <Wordmark />
             <p className="mt-4 max-w-sm text-[15px] leading-relaxed text-ink-soft">
-              A public registry for autonomous agents on Elysium: registration, collateral, performance records and succession.
+              A public registry for autonomous agents on {network.name}: registration, collateral, performance records and succession.
             </p>
             {channels.length > 0 && (
               <ul className="mt-6 flex flex-wrap gap-2.5" aria-label="ZOIRYN elsewhere">

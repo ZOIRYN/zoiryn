@@ -6,7 +6,7 @@ import { notFound } from "next/navigation";
 import { readSpecimen } from "@/lib/archive";
 import { arenaRecord, listCases, readVault } from "@/lib/reads";
 import { lifeHistory, scoreHistory, type LifeEvent } from "@/lib/history";
-import { explorer } from "@/lib/chain";
+import { keyOf, net, type ChainKey } from "@/lib/chain";
 import { Specimen, traitsOf } from "@/lib/specimen";
 import { amount, catalogNo, epithet, fileDate, fromScaled, nowSeconds, short } from "@/lib/format";
 import { statusOf, toneCls } from "@/components/SpecimenCard";
@@ -14,10 +14,10 @@ import { SpecimenViewer } from "@/components/three";
 import { ScoreChart } from "@/components/ScoreChart";
 import { ShareBar } from "@/components/ShareBar";
 
-export async function generateMetadata({ params }: PageProps<"/archive/[id]">): Promise<Metadata> {
-  const { id } = await params;
+export async function generateMetadata({ params }: PageProps<"/[chain]/archive/[id]">): Promise<Metadata> {
+  const { id, chain } = await params;
   const n = Number(id) || 0;
-  const s = await readSpecimen(n);
+  const s = await readSpecimen(keyOf(chain), n);
   if (!s) return { title: catalogNo(n) };
   const name = s.meta.name || `Agent ${catalogNo(n)}`;
   const facts = [
@@ -31,7 +31,8 @@ export async function generateMetadata({ params }: PageProps<"/archive/[id]">): 
   };
 }
 
-function Addr({ a }: { a: string }) {
+function Addr({ chain, a }: { chain: ChainKey; a: string }) {
+  const { explorer } = net(chain);
   return (
     <a className="link-ink font-mono text-[13px]" href={explorer("address", a)} target="_blank" rel="noreferrer">
       {short(a)}
@@ -88,13 +89,21 @@ function Timeline({ events, heartbeats, bornAt }: { events: LifeEvent[]; heartbe
   );
 }
 
-async function Dossier({ params }: { params: Promise<{ id: string }> }) {
+async function Dossier({ params }: { params: Promise<{ id: string; chain: string }> }) {
   await connection();
-  const { id } = await params;
-  const s = await readSpecimen(Number(id));
+  const { id, chain: c } = await params;
+  const chain = keyOf(c);
+  const { NATIVE, share } = net(chain);
+  const s = await readSpecimen(chain, Number(id));
   if (!s) notFound();
 
-  const [vault, arena, cases, scores, life] = await Promise.all([readVault(s.id), arenaRecord(s.id), listCases(), scoreHistory(s.id), lifeHistory(s.id)]);
+  const [vault, arena, cases, scores, life] = await Promise.all([
+    readVault(chain, s.id),
+    arenaRecord(chain, s.id),
+    listCases(chain),
+    scoreHistory(chain, s.id),
+    lifeHistory(chain, s.id),
+  ]);
   const mine = cases.filter((c) => c.agentId === s.id);
   const now = nowSeconds();
   const st = statusOf(s, now);
@@ -151,7 +160,7 @@ async function Dossier({ params }: { params: Promise<{ id: string }> }) {
             </blockquote>
           )}
           <div className="mt-6">
-            <ShareBar path={`/archive/${s.id}`} text={`${name} (${catalogNo(s.id)}) on the ZOIRYN registry`} />
+            <ShareBar path={share(`/archive/${s.id}`)} text={`${name} (${catalogNo(s.id)}) on the ZOIRYN registry`} />
           </div>
 
           {/* key figures */}
@@ -170,15 +179,15 @@ async function Dossier({ params }: { params: Promise<{ id: string }> }) {
           <dl className="mt-2 divide-y divide-rule border-y border-rule">
             <Particular k="Registered">{fileDate(s.bornAt)}</Particular>
             <Particular k="Keeper">
-              <Addr a={s.keeper} />
+              <Addr chain={chain} a={s.keeper} />
             </Particular>
             <Particular k="Agent wallet">
-              <Addr a={s.agent} />
+              <Addr chain={chain} a={s.agent} />
               {!s.confirmed && <span className="ml-2 font-mono text-[12px] text-seal">awaiting confirmation</span>}
             </Particular>
             <Particular k="Last heartbeat">{fileDate(s.lastSeen)}</Particular>
             <Particular k="Designated heir">
-              <Addr a={s.heir} />
+              <Addr chain={chain} a={s.heir} />
             </Particular>
             <Particular k={s.deceased ? "Record" : "Succession from"}>
               {s.deceased ? "Closed; bond transferable to the heir" : `${fileDate(succession)} (after ${s.willDays} days inactive)`}
@@ -186,7 +195,7 @@ async function Dossier({ params }: { params: Promise<{ id: string }> }) {
             <Particular k="Mandate vault">
               {vault ? (
                 <>
-                  <Addr a={vault.address} /> · {amount(vault.hype)} HYPE · {hoursText(vault.hoursMask)}
+                  <Addr chain={chain} a={vault.address} /> · {amount(vault.hype)} {NATIVE} · {hoursText(vault.hoursMask)}
                   {vault.paused ? " · paused" : ""}
                 </>
               ) : (
@@ -196,7 +205,7 @@ async function Dossier({ params }: { params: Promise<{ id: string }> }) {
             {vault && (
               <Particular k="Daily limits">
                 {vault.limits.length
-                  ? vault.limits.map((l) => `${l.asset === "0x0000000000000000000000000000000000000000" ? "HYPE" : short(l.asset)} ${amount(l.perDay)}`).join(" · ")
+                  ? vault.limits.map((l) => `${l.asset === "0x0000000000000000000000000000000000000000" ? NATIVE : short(l.asset)} ${amount(l.perDay)}`).join(" · ")
                   : "none set"}
               </Particular>
             )}
@@ -211,7 +220,7 @@ async function Dossier({ params }: { params: Promise<{ id: string }> }) {
             Performance <em>record</em>
           </h2>
           {s.report && (
-            <a className="link-ink font-mono text-[12px] text-ink-soft" href={`/api/evidence/${s.id}`} target="_blank" rel="noreferrer">
+            <a className="link-ink font-mono text-[12px] text-ink-soft" href={share(`/api/evidence/${s.id}`)} target="_blank" rel="noreferrer">
               Verify the latest entry ↗
             </a>
           )}
@@ -286,7 +295,7 @@ async function Dossier({ params }: { params: Promise<{ id: string }> }) {
   );
 }
 
-export default function AgentPage({ params }: PageProps<"/archive/[id]">) {
+export default function AgentPage({ params }: PageProps<"/[chain]/archive/[id]">) {
   return (
     <section className="mx-auto max-w-[1320px] px-5 pt-10 md:px-10">
       <nav aria-label="Breadcrumb" className="font-mono text-[12px] text-ink-faint">

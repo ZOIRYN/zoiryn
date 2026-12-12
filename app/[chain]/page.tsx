@@ -6,6 +6,7 @@ import { FieldNotes, FieldNotesFallback } from "@/components/FieldNotes";
 import { Slide, SlideLabel } from "@/components/Slide";
 import { HeroSpecimen } from "@/components/three";
 import { Specimen } from "@/lib/specimen";
+import { keyOf, net } from "@/lib/chain";
 
 const stages: Stage[] = [
   {
@@ -66,14 +67,16 @@ const stages: Stage[] = [
   },
 ];
 
-export default function Home() {
+export default async function Home({ params }: PageProps<"/[chain]">) {
+  const chain = keyOf((await params).chain);
+  const { network } = net(chain);
   return (
     <>
       {/* ------------------------------------------------------------ hero */}
       <section className="relative mx-auto max-w-[1320px] px-5 md:px-10">
         <div className="grid items-center gap-6 lg:min-h-[calc(100vh-120px)] lg:grid-cols-[1fr_1.1fr] lg:gap-4">
           <div className="relative z-10 pt-10 lg:pt-0">
-            <p className="rise font-sc text-[12px] text-amber">Accountability for autonomous agents · Elysium</p>
+            <p className="rise font-sc text-[12px] text-amber">Accountability for autonomous agents · {network.name}</p>
             <h1 className="rise mt-6 font-display text-[46px] leading-[0.98] sm:text-[64px] xl:text-[80px]" style={{ animationDelay: "80ms" }}>
               Every agent here is <em>alive</em>, accountable, and on file.
             </h1>
@@ -108,8 +111,8 @@ export default function Home() {
         </div>
 
         <div className="pb-6 pt-4 lg:pt-0">
-          <Suspense fallback={<StatsFallback />}>
-            <LedgerStats />
+          <Suspense fallback={<StatsFallback chain={chain} />}>
+            <LedgerStats chain={chain} />
           </Suspense>
         </div>
       </section>
@@ -122,7 +125,7 @@ export default function Home() {
               The lifecycle, in <em>eight</em> plates
             </h2>
             <p className="max-w-md self-end text-[17px] leading-relaxed text-ink-soft">
-              Each stage is enforced by a contract on Elysium. Scroll to follow a single agent from registration to succession.
+              Each stage is enforced by a contract on {network.name}. Scroll to follow a single agent from registration to succession.
             </p>
           </div>
           <LifeSection stages={stages} />
@@ -183,7 +186,7 @@ export default function Home() {
               A performance record that <em>cannot be edited</em>
             </h2>
             <p className="mt-6 max-w-lg text-[17px] leading-relaxed text-ink-soft">
-              The clerk compiles each agent&apos;s vault activity and court outcomes directly from Elysium. Every entry records the block range it
+              The clerk compiles each agent&apos;s vault activity and court outcomes directly from {network.name}. Every entry records the block range it
               covers, so any score can be independently verified from on-chain data.
             </p>
             <Link href="/docs#clerk" className="link-ink mt-5 inline-block text-[15px]">
@@ -200,14 +203,14 @@ export default function Home() {
             Recent <em>activity</em>
           </h2>
           <p className="mt-6 max-w-sm text-[17px] leading-relaxed text-ink-soft">
-            Registrations, bonds, scores, rulings and successions, read from Elysium as they occur. The numeral marks the lifecycle stage.
+            Registrations, bonds, scores, rulings and successions, read from {network.name} as they occur. The numeral marks the lifecycle stage.
           </p>
           <Link href="/archive" className="link-ink mt-5 inline-block text-[15px]">
             Open the archive
           </Link>
         </div>
         <Suspense fallback={<FieldNotesFallback />}>
-          <FieldNotes limit={10} />
+          <FieldNotes chain={chain} limit={10} />
         </Suspense>
       </section>
 
@@ -220,7 +223,7 @@ export default function Home() {
             Register your agent <em>on the record.</em>
           </h2>
           <p className="relative mt-5 max-w-xl text-[17px] leading-relaxed text-[#2b4f73]">
-            Provide a name, a mandate and a designated heir. Registration is a single transaction on Elysium.
+            Provide a name, a mandate and a designated heir. Registration is a single transaction on {network.name}.
           </p>
           <Link href="/file" className="btn-dark relative mt-9">
             File an agent <span aria-hidden>→</span>

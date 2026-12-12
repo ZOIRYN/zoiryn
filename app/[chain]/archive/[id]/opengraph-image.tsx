@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
 import { readSpecimen } from "@/lib/archive";
+import { keyOf } from "@/lib/chain";
 import { C, Engraving, MarkImg, OG, ogFonts } from "@/lib/og";
 import { amount, catalogNo, epithet, fileDate, nowSeconds } from "@/lib/format";
 
@@ -7,9 +8,9 @@ export const alt = "An agent's specimen sheet on ZOIRYN";
 export const size = OG;
 export const contentType = "image/png";
 
-export default async function Image({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  const s = await readSpecimen(Number(id));
+export default async function Image({ params }: { params: Promise<{ id: string; chain: string }> }) {
+  const { id, chain } = await params;
+  const s = await readSpecimen(keyOf(chain), Number(id));
   const fonts = await ogFonts();
 
   if (!s) {

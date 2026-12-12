@@ -60,6 +60,7 @@ C1=$($C call $NEXT_PUBLIC_ARENA_ADDRESS "commitment(uint256,uint256,int256,bytes
 s $K0 $NEXT_PUBLIC_ARENA_ADDRESS "enter(uint256,uint256,bytes32)" 1 1 $C1
 
 cat > $OUT <<ENV
+NEXT_PUBLIC_CHAIN=local
 NEXT_PUBLIC_ELYSIUM_RPC=$R
 ELYSIUM_RPC_URL=$R
 $(cat /tmp/zoiryn-addr.env)

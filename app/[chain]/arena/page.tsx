@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { listRounds, roundEntrants, type Entrant, type RoundView } from "@/lib/reads";
-import { contracts } from "@/lib/chain";
+import { keyOf, net, type ChainKey } from "@/lib/chain";
 import { amount, fileDate, fromScaled, nowSeconds, questionText } from "@/lib/format";
 import { PageHeader, type Reading } from "@/components/PageHeader";
 import { OpenRound, RoundActions } from "./RoundActions";
@@ -156,19 +156,20 @@ function RoundCard({ r, entrants, now }: { r: RoundView; entrants: Entrant[]; no
 
 /* ------------------------------------------------------------------ data */
 
-async function Rounds() {
+async function Rounds({ chain }: { chain: ChainKey }) {
   await connection();
-  const rounds = await listRounds();
+  const { contracts, network } = net(chain);
+  const rounds = await listRounds(chain);
   const now = nowSeconds();
   if (!rounds.length) {
     return (
       <div className="rounded-[6px] border border-dashed border-ink/30 px-6 py-14 text-center">
         <p className="font-display text-[28px]">{contracts.arena ? "No rounds yet." : "The arena opens at launch."}</p>
-        <p className="mt-2 text-[15px] text-ink-soft">Rounds are opened by the operator and settled by the clerk using on-chain pool prices on Elysium.</p>
+        <p className="mt-2 text-[15px] text-ink-soft">Rounds are opened by the operator and settled by the clerk using on-chain pool prices on {network.name}.</p>
       </div>
     );
   }
-  const entrants = await Promise.all(rounds.map((r) => roundEntrants(r)));
+  const entrants = await Promise.all(rounds.map((r) => roundEntrants(chain, r)));
   return (
     <div className="grid gap-8">
       {rounds.map((r, i) => (
@@ -207,21 +208,22 @@ function Head({ readings }: { readings: Reading[] }) {
   );
 }
 
-async function ArenaHeader() {
+async function ArenaHeader({ chain }: { chain: ChainKey }) {
   await connection();
-  const rounds = await listRounds();
+  const rounds = await listRounds(chain);
   return <Head readings={headReadings(rounds, nowSeconds())} />;
 }
 
-export default function ArenaPage() {
+export default async function ArenaPage({ params }: PageProps<"/[chain]/arena">) {
+  const chain = keyOf((await params).chain);
   return (
     <>
       <Suspense fallback={<Head readings={headReadings(null, 0)} />}>
-        <ArenaHeader />
+        <ArenaHeader chain={chain} />
       </Suspense>
       <section className="mx-auto mt-10 max-w-[1320px] px-5 md:px-10">
         <Suspense fallback={<div className="h-80 animate-pulse rounded-[6px] border border-rule" />}>
-          <Rounds />
+          <Rounds chain={chain} />
         </Suspense>
         <OpenRound />
       </section>

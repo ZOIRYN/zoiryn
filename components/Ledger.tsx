@@ -1,11 +1,12 @@
 import { archiveCount, totalBonded } from "@/lib/archive";
-import { isLive } from "@/lib/chain";
+import { net, type ChainKey } from "@/lib/chain";
 import { amount } from "@/lib/format";
 
-export async function LedgerStats() {
-  const [count, bonded] = await Promise.all([archiveCount(), totalBonded()]);
+export async function LedgerStats({ chain }: { chain: ChainKey }) {
+  const { isLive, network } = net(chain);
+  const [count, bonded] = await Promise.all([archiveCount(chain), totalBonded(chain)]);
   const cells: [string, string, string][] = [
-    ["Registered agents", count === null ? "—" : String(count), isLive ? "read from Elysium" : "available at launch"],
+    ["Registered agents", count === null ? "—" : String(count), isLive ? `read from ${network.name}` : "available at launch"],
     ["Total bonded", bonded === null ? "—" : amount(bonded), bonded === null ? "available at launch" : "held by ZoirynBond"],
     ["Withdrawal notice", "7 days", "bonds remain slashable during notice"],
   ];
@@ -28,12 +29,13 @@ export function StatsGrid({ cells }: { cells: [string, string, string][] }) {
   );
 }
 
-export function StatsFallback() {
+export function StatsFallback({ chain }: { chain: ChainKey }) {
+  const { network } = net(chain);
   return (
     <StatsGrid
       cells={[
-        ["Registered agents", "…", "reading Elysium"],
-        ["Total bonded", "…", "reading Elysium"],
+        ["Registered agents", "…", `reading ${network.name}`],
+        ["Total bonded", "…", `reading ${network.name}`],
         ["Withdrawal notice", "7 days", "bonds remain slashable during notice"],
       ]}
     />

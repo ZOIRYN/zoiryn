@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
-import { archiveAbi, client, contracts, fromBlock, ledgerAbi } from "@/lib/chain";
+import { archiveAbi, ledgerAbi, liveNets, type Net } from "@/lib/chain";
 import { bundleHash, computeBundle, packEvidence, unpackEvidence } from "@/lib/clerk";
 import { authorised, clerkWallet } from "@/lib/clerk-wallet";
 
 const PERIOD = 7 * 86400;
+
+const firstLine = (m: string) => m.split(/\r?\n/)[0];
 
 /**
  * Weekly grading. Runs daily from Vercel Cron; files an entry for every living agent
@@ -11,10 +13,16 @@ const PERIOD = 7 * 86400;
  */
 export async function GET(req: Request) {
   if (!authorised(req)) return NextResponse.json({ error: "unauthorised" }, { status: 401 });
-  const wallet = clerkWallet();
-  if (!wallet || !contracts.archive || !contracts.ledger) {
-    return NextResponse.json({ error: "clerk not configured" }, { status: 503 });
+  const report: Record<string, unknown> = {};
+  for (const n of liveNets()) {
+    report[n.key] = await gradeNetwork(n).catch((e) => ({ error: e instanceof Error ? firstLine(e.message) : "failed" }));
   }
+  return NextResponse.json(report);
+}
+
+async function gradeNetwork({ key, client, contracts, fromBlock }: Net) {
+  const wallet = clerkWallet(key);
+  if (!wallet || !contracts.archive || !contracts.ledger) return { error: "clerk not configured" };
 
   const head = await client.getBlockNumber({ cacheTime: 0 });
   const now = Number((await client.getBlock({ blockNumber: head })).timestamp);
@@ -43,7 +51,7 @@ export async function GET(req: Request) {
     }
 
     try {
-      const bundle = await computeBundle(id, from, head);
+      const bundle = await computeBundle(key, id, from, head);
       const evidence = packEvidence(from, head, bundleHash(bundle));
       const tx = await wallet.writeContract({
         address: contracts.ledger,
@@ -58,5 +66,5 @@ export async function GET(req: Request) {
     }
   }
 
-  return NextResponse.json({ head: head.toString(), filed, skipped });
+  return { head: head.toString(), filed, skipped };
 }

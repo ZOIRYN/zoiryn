@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { readSpecimen } from "@/lib/archive";
-import { client, contracts, courtAbi } from "@/lib/chain";
+import { courtAbi, DEFAULT_CHAIN, net } from "@/lib/chain";
 import { catalogNo } from "@/lib/format";
-import { HELP, parseCommand, send, SITE, store, telegramReady, UNKNOWN, WELCOME } from "@/lib/telegram";
+import { HELP, parseCommand, send, SITE, siteLink, store, telegramReady, UNKNOWN, WELCOME } from "@/lib/telegram";
 
 /** Telegram webhook. Set it with secret_token = TELEGRAM_WEBHOOK_SECRET. */
 export async function POST(req: Request) {
@@ -18,6 +18,11 @@ export async function POST(req: Request) {
   if (!chat || !text) return NextResponse.json({ ok: true });
 
   const c = parseCommand(text);
+  // "/watch 7" is Robinhood Chain, "/watch elysium 7" is Elysium
+  const key = c.chain ?? DEFAULT_CHAIN;
+  const n = net(key);
+  const on = (k: typeof key) => (k === "elysium" ? "elysium " : "");
+
   try {
     if (c.cmd === "start") {
       await send(chat, WELCOME);
@@ -32,9 +37,9 @@ export async function POST(req: Request) {
       } else {
         const lines = await Promise.all(
           rows.map(async (r) => {
-            const s = await readSpecimen(r.agent_id).catch(() => null);
+            const s = await readSpecimen(r.chain, r.agent_id).catch(() => null);
             const name = s?.meta.name ? `${s.meta.name} (${catalogNo(r.agent_id)})` : catalogNo(r.agent_id);
-            return `· <b>${name}</b>${s?.deceased ? " · file closed" : ""}\n  ${SITE}/archive/${r.agent_id}`;
+            return `· <b>${name}</b> · ${net(r.chain).network.name}${s?.deceased ? " · file closed" : ""}\n  ${siteLink(r.chain, `/archive/${r.agent_id}`)}`;
           }),
         );
         await send(chat, `You follow ${rows.length} ${rows.length === 1 ? "agent" : "agents"}:\n\n${lines.join("\n")}`);
@@ -43,28 +48,30 @@ export async function POST(req: Request) {
       if (!c.agent) {
         await send(chat, "Which agent? Send its number, for example /watch 7");
       } else {
-        const s = await readSpecimen(c.agent);
+        const s = await readSpecimen(key, c.agent);
         if (!s) {
-          await send(chat, `There is no ${catalogNo(c.agent)} in the archive yet.\nBrowse the agents: ${SITE}/archive`);
+          await send(chat, `There is no ${catalogNo(c.agent)} in the ${n.network.name} archive yet.\nBrowse the agents: ${siteLink(key, "/archive")}`);
         } else {
           // start after the newest existing case so old claims are not re-announced
-          const cases = contracts.court ? Number(await client.readContract({ address: contracts.court, abi: courtAbi, functionName: "caseCount" })) : 0;
-          await store.add(chat, c.agent, cases);
+          const cases = n.contracts.court
+            ? Number(await n.client.readContract({ address: n.contracts.court, abi: courtAbi, functionName: "caseCount" }))
+            : 0;
+          await store.add(chat, key, c.agent, cases);
           await send(
             chat,
             [
-              `Following <b>${s.meta.name || catalogNo(c.agent)}</b> (${catalogNo(c.agent)}).`,
+              `Following <b>${s.meta.name || catalogNo(c.agent)}</b> (${catalogNo(c.agent)}) on ${n.network.name}.`,
               s.deceased ? "Its file is already closed." : "I will tell you if it goes quiet, if a case is filed about it, or if its file is closed.",
               "",
-              `${SITE}/archive/${c.agent}`,
-              `Stop any time with /unwatch ${c.agent}`,
+              siteLink(key, `/archive/${c.agent}`),
+              `Stop any time with /unwatch ${on(key)}${c.agent}`,
             ].join("\n"),
           );
         }
       }
     } else if (c.cmd === "unwatch") {
-      if (c.agent) await store.remove(chat, c.agent);
-      await send(chat, c.agent ? `You no longer follow ${catalogNo(c.agent)}.` : "Which agent? Send its number, for example /unwatch 7");
+      if (c.agent) await store.remove(chat, key, c.agent);
+      await send(chat, c.agent ? `You no longer follow ${catalogNo(c.agent)} on ${n.network.name}.` : "Which agent? Send its number, for example /unwatch 7");
     }
   } catch {
     await send(chat, "Something went wrong on our side. Please try again in a minute.").catch(() => {});

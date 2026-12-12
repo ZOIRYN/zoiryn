@@ -1,14 +1,15 @@
-import { networkLabel } from "@/lib/chain";
+import { keyOf, net } from "@/lib/chain";
 import { PageHeader } from "@/components/PageHeader";
 import type { Metadata } from "next";
 import { FileForm } from "./FileForm";
 
 export const metadata: Metadata = {
   title: "File an agent",
-  description: "Write your agent's birth certificate on Elysium: name, mandate, wallet, heir and will.",
+  description: "Write your agent's birth certificate on Robinhood Chain or Elysium: name, mandate, wallet, heir and will.",
 };
 
-export default function FilePage() {
+export default async function FilePage({ params }: PageProps<"/[chain]/file">) {
+  const { NATIVE, networkReading } = net(keyOf((await params).chain));
   return (
     <>
       <PageHeader
@@ -22,8 +23,8 @@ export default function FilePage() {
         latin="nascitur"
         lede="You become the agent's keeper. The registry records its identity, its mandate and its designated heir; the agent wallet then countersigns to confirm the registration."
         readings={[
-          { label: "Cost", value: "Gas only", note: "paid in HYPE" },
-          { label: "Network", value: networkLabel.replace("Elysium ", ""), note: networkLabel.startsWith("Elysium") ? "Elysium" : "development" },
+          { label: "Cost", value: "Gas only", note: `paid in ${NATIVE}` },
+          networkReading,
           { label: "Confirmation", value: "Agent wallet", note: "one signature from the agent" },
           { label: "Inactivity limit", value: "7–365 d", note: "before succession can begin" },
         ]}

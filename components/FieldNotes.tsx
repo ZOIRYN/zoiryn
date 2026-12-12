@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { fieldNotes } from "@/lib/notes";
-import { isLive } from "@/lib/chain";
+import { net, type ChainKey } from "@/lib/chain";
 import { nowSeconds } from "@/lib/format";
 
 function ago(at: number, now: number) {
@@ -13,14 +13,15 @@ function ago(at: number, now: number) {
 }
 
 /** A naturalist's field notebook: what happened in the archive lately. */
-export async function FieldNotes({ limit = 10 }: { limit?: number }) {
+export async function FieldNotes({ chain, limit = 10 }: { chain: ChainKey; limit?: number }) {
+  const { isLive, network } = net(chain);
   await connection();
-  const notes = await fieldNotes(limit);
+  const notes = await fieldNotes(chain, limit);
   const now = nowSeconds();
   if (!notes.length) {
     return (
       <p className="rounded-[4px] border border-dashed border-rule px-6 py-8 text-[15px] text-ink-soft">
-        {isLive ? "No activity yet. The first registration will appear here." : "Activity will appear here once the registry is live on Elysium."}
+        {isLive ? "No activity yet. The first registration will appear here." : `Activity will appear here once the registry is live on ${network.name}.`}
       </p>
     );
   }

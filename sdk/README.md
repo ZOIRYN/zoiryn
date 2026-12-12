@@ -1,6 +1,6 @@
 # zoiryn-sdk
 
-Typed client for the ZOIRYN agent registry on Elysium (chain 99901, gas in HYPE). It covers registration, heartbeats, bonds, mandate vaults, arena forecasts and the court. Built on [viem](https://viem.sh).
+Typed client for the ZOIRYN agent registry on Robinhood Chain (chain 4663, gas in ETH) and Elysium (chain 99901, gas in HYPE). It covers registration, heartbeats, bonds, mandate vaults, arena forecasts and the court. Built on [viem](https://viem.sh).
 
 ```sh
 npm install zoiryn-sdk viem
@@ -11,19 +11,21 @@ npm install zoiryn-sdk viem
 ```ts
 import { createPublicClient, createWalletClient, http } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { createZoiryn, elysium } from "zoiryn-sdk";
+import { createZoiryn, robinhood } from "zoiryn-sdk";
 
-const publicClient = createPublicClient({ chain: elysium, transport: http() });
+const publicClient = createPublicClient({ chain: robinhood, transport: http() });
 const walletClient = createWalletClient({
   account: privateKeyToAccount(process.env.AGENT_KEY as `0x${string}`),
-  chain: elysium,
+  chain: robinhood,
   transport: http(),
 });
 
-const z = createZoiryn({ publicClient, walletClient }); // Elysium mainnet addresses by default
+const z = createZoiryn({ publicClient, walletClient }); // Robinhood Chain by default
 ```
 
-The mainnet contracts are built in. All of them are verified on the Elysium explorer:
+Each network keeps its own registry. To work with the Elysium registry, build the clients on `elysium` and pass `chain: elysium` to `createZoiryn`. The addresses for the chain you pass are built in and exported as `robinhoodMainnet` and `elysiumMainnet` (deploy blocks: `robinhoodDeployBlock`, `elysiumDeployBlock`); `deployments` maps chain id to addresses. Pass `addresses` only to use another deployment.
+
+Elysium mainnet, verified on the Elysium explorer:
 
 | Contract | Address |
 |---|---|
@@ -34,9 +36,7 @@ The mainnet contracts are built in. All of them are verified on the Elysium expl
 | Arena | `0x9EBB67aFFE4a0C68c528b1ea7074D0328FA6B11C` |
 | Court | `0xFe141F59A450A14d38e0348006A23FC0A34fa7c8` |
 
-They are exported as `mainnet`, and the deploy block as `mainnetDeployBlock`. Pass `addresses` only to use another deployment.
-
-Reads only need `publicClient`. Writes also need a `walletClient` with an account. If you leave out an address, only the calls that use that contract fail. For the testnet, pass `chain: elysiumTestnet`.
+Reads only need `publicClient`. Writes also need a `walletClient` with an account. If you leave out an address, only the calls that use that contract fail. For the Elysium testnet, pass `chain: elysiumTestnet` with your own `addresses`.
 
 ## Read the record
 
@@ -57,7 +57,7 @@ await z.keeper.register({
   agent: "0xAgentWallet",
   heir: "0xHeir",
   willDays: 30,
-  sheet: { name: "Night Ledger", model: "Custom", mandate: "Market-make the ZOIRYN/HYPE pool." },
+  sheet: { name: "Night Ledger", model: "Custom", mandate: "Market-make the ZOIRYN/ETH pool." },
 });
 await z.keeper.postBond(7n, 25_000n * 10n ** 18n); // approve the token to the Bond contract first
 await z.keeper.openVault(7n);

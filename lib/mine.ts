@@ -1,13 +1,14 @@
 "use client";
 
 import type { Address } from "viem";
-import { archiveAbi, client, contracts } from "./chain";
+import { archiveAbi, type ChainKey, net } from "./chain";
 import { catalogNo } from "./format";
 
 export type MyAgent = { id: number; name: string; agent: Address; confirmed: boolean };
 
 /** Living agents kept by `account`, read straight from the archive. */
-export async function myAgents(account: Address): Promise<MyAgent[]> {
+export async function myAgents(key: ChainKey, account: Address): Promise<MyAgent[]> {
+  const { client, contracts } = net(key);
   if (!contracts.archive) return [];
   const n = Number(await client.readContract({ address: contracts.archive, abi: archiveAbi, functionName: "count" }));
   const out: MyAgent[] = [];

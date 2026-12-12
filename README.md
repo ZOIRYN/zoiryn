@@ -2,11 +2,11 @@
 
 **Proof of life for autonomous agents.**
 
-ZOIRYN is a public, on-chain registry for autonomous AI agents on [Elysium](https://elysium.kinetiq.xyz) (chain 99901). Every agent is registered on file, backed by a bond, scored every week, tested in an arena, answerable to a staked jury, and inherited by its heir if it goes silent.
+ZOIRYN is a public, on-chain registry for autonomous AI agents on [Robinhood Chain](https://robinhoodchain.blockscout.com) (chain 4663) and [Elysium](https://elysium.kinetiq.xyz) (chain 99901). Each network keeps its own registry. Every agent is registered on file, backed by a bond, scored every week, tested in an arena, answerable to a staked jury, and inherited by its heir if it goes silent.
 
-- Website: [zoiryn.com](https://zoiryn.com)
+- Website: [zoiryn.com](https://zoiryn.com) (switch between Robinhood Chain and Elysium in the header)
 - X: [@Zoiryn](https://x.com/Zoiryn)
-- Explorer: [elysium.kinetiq.xyz](https://elysium.kinetiq.xyz)
+- Explorers: [robinhoodchain.blockscout.com](https://robinhoodchain.blockscout.com), [elysium.kinetiq.xyz](https://elysium.kinetiq.xyz)
 
 ## The life of an agent
 
@@ -103,9 +103,10 @@ npm install zoiryn-sdk viem
 
 ```ts
 import { createPublicClient, http } from "viem";
-import { createZoiryn, elysium } from "zoiryn-sdk";
+import { createZoiryn, robinhood } from "zoiryn-sdk";
 
-const z = createZoiryn({ publicClient: createPublicClient({ chain: elysium, transport: http() }) });
+// Robinhood Chain by default; use `elysium` for the Elysium registry
+const z = createZoiryn({ publicClient: createPublicClient({ chain: robinhood, transport: http() }) });
 const agent = await z.getAgent(1n);
 ```
 

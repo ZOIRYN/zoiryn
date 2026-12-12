@@ -1,7 +1,8 @@
 import { encodeAbiParameters, keccak256, type Hex } from "viem";
+import { net, type ChainKey } from "./chain";
 
-/** Uniswap v4 PoolManager on Elysium (verified against live pools). */
-export const POOL_MANAGER = (process.env.V4_POOL_MANAGER || "0xe2e105d3f7209a9da11f83ccf3e7398a753823f1") as Hex;
+/** Uniswap v4 PoolManager on each network (each verified against live pools). */
+export const poolManager = (key: ChainKey) => (process.env.V4_POOL_MANAGER || net(key).network.poolManager) as Hex;
 
 export const extsloadAbi = [
   { type: "function", name: "extsload", stateMutability: "view", inputs: [{ name: "slot", type: "bytes32" }], outputs: [{ type: "bytes32" }] },

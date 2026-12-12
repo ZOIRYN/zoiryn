@@ -1,6 +1,6 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { formatUnits, type Address } from "viem";
-import { archiveAbi, bondAbi, client, contracts, ledgerAbi } from "./chain";
+import { archiveAbi, bondAbi, type ChainKey, ledgerAbi, net } from "./chain";
 
 export type SheetMeta = { name?: string; model?: string; mandate?: string };
 
@@ -30,10 +30,11 @@ function parseSheet(uri: string): SheetMeta {
   return {};
 }
 
-export async function archiveCount(): Promise<number | null> {
+export async function archiveCount(key: ChainKey): Promise<number | null> {
   "use cache";
   cacheLife("minutes");
   cacheTag("chain");
+  const { client, contracts } = net(key);
   if (!contracts.archive) return null;
   try {
     const n = await client.readContract({ address: contracts.archive, abi: archiveAbi, functionName: "count" });
@@ -43,10 +44,11 @@ export async function archiveCount(): Promise<number | null> {
   }
 }
 
-export async function totalBonded(): Promise<string | null> {
+export async function totalBonded(key: ChainKey): Promise<string | null> {
   "use cache";
   cacheLife("minutes");
   cacheTag("chain");
+  const { client, contracts } = net(key);
   if (!contracts.bond) return null;
   try {
     const v = await client.readContract({ address: contracts.bond, abi: bondAbi, functionName: "totalHeld" });
@@ -56,10 +58,11 @@ export async function totalBonded(): Promise<string | null> {
   }
 }
 
-export async function readSpecimen(id: number): Promise<SpecimenRecord | null> {
+export async function readSpecimen(key: ChainKey, id: number): Promise<SpecimenRecord | null> {
   "use cache";
   cacheLife("minutes");
   cacheTag("chain");
+  const { client, contracts } = net(key);
   if (!contracts.archive || !Number.isInteger(id) || id < 1) return null;
   try {
     const s = await client.readContract({
@@ -113,10 +116,10 @@ export async function readSpecimen(id: number): Promise<SpecimenRecord | null> {
   }
 }
 
-export async function listSpecimens(limit = 60): Promise<SpecimenRecord[]> {
-  const n = await archiveCount();
+export async function listSpecimens(key: ChainKey, limit = 60): Promise<SpecimenRecord[]> {
+  const n = await archiveCount(key);
   if (!n) return [];
   const ids = Array.from({ length: Math.min(n, limit) }, (_, i) => n - i);
-  const rows = await Promise.all(ids.map((id) => readSpecimen(id)));
+  const rows = await Promise.all(ids.map((id) => readSpecimen(key, id)));
   return rows.filter((r): r is SpecimenRecord => r !== null);
 }

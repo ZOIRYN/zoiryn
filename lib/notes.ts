@@ -1,6 +1,6 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { formatUnits } from "viem";
-import { archiveAbi, arenaAbi, bondAbi, client, contracts, courtAbi, fromBlock, ledgerAbi, worksAbi } from "./chain";
+import { archiveAbi, arenaAbi, bondAbi, type ChainKey, courtAbi, ledgerAbi, net, worksAbi } from "./chain";
 import { readSpecimen } from "./archive";
 import { amount, catalogNo } from "./format";
 
@@ -11,14 +11,15 @@ type Raw = { block: bigint; index: number; plate: string; tone?: Note["tone"]; a
 const RULING = ["", "", "upheld", "rejected", "dismissed"];
 
 /** The most recent things that happened in the archive, newest first. */
-export async function fieldNotes(limit = 10): Promise<Note[]> {
+export async function fieldNotes(key: ChainKey, limit = 10): Promise<Note[]> {
   "use cache";
   cacheLife("minutes");
   cacheTag("chain");
+  const { client, contracts, events, fromBlock, notesWindow } = net(key);
   if (!contracts.archive) return [];
   try {
     const head = await client.getBlockNumber();
-    const window = BigInt(process.env.NOTES_WINDOW_BLOCKS || "200000");
+    const window = notesWindow;
     const start = head > window && head - window > fromBlock ? head - window : fromBlock;
     const range = { fromBlock: start, toBlock: head };
     const raw: Raw[] = [];
@@ -26,13 +27,13 @@ export async function fieldNotes(limit = 10): Promise<Note[]> {
 
     const jobs: Promise<void>[] = [];
     jobs.push(
-      client.getContractEvents({ address: contracts.archive, abi: archiveAbi, eventName: "Born", ...range }).then((ls) =>
+      events({ address: contracts.archive, abi: archiveAbi, eventName: "Born", ...range }).then((ls) =>
         ls.forEach((l) => {
           const id = Number(l.args.id);
           raw.push({ ...tag(l), plate: "I", agent: id, href: `/archive/${id}`, make: (n) => `${n} registered as ${catalogNo(id)}.` });
         }),
       ),
-      client.getContractEvents({ address: contracts.archive, abi: archiveAbi, eventName: "Deceased", ...range }).then((ls) =>
+      events({ address: contracts.archive, abi: archiveAbi, eventName: "Deceased", ...range }).then((ls) =>
         ls.forEach((l) => {
           const id = Number(l.args.id);
           raw.push({ ...tag(l), plate: "VIII", agent: id, href: `/archive/${id}`, make: (n) => `${n} exceeded its inactivity limit. Record closed.` });
@@ -41,21 +42,21 @@ export async function fieldNotes(limit = 10): Promise<Note[]> {
     );
     if (contracts.bond) {
       jobs.push(
-        client.getContractEvents({ address: contracts.bond, abi: bondAbi, eventName: "Posted", ...range }).then((ls) =>
+        events({ address: contracts.bond, abi: bondAbi, eventName: "Posted", ...range }).then((ls) =>
           ls.forEach((l) => {
             const id = Number(l.args.id);
             const amt = amount(formatUnits(l.args.amount ?? 0n, 18));
             raw.push({ ...tag(l), plate: "III", agent: id, href: `/archive/${id}`, make: (n) => `Bond of ${amt} posted for ${n}.` });
           }),
         ),
-        client.getContractEvents({ address: contracts.bond, abi: bondAbi, eventName: "Slashed", ...range }).then((ls) =>
+        events({ address: contracts.bond, abi: bondAbi, eventName: "Slashed", ...range }).then((ls) =>
           ls.forEach((l) => {
             const id = Number(l.args.id);
             const amt = amount(formatUnits(l.args.amount ?? 0n, 18));
             raw.push({ ...tag(l), plate: "VII", tone: "seal", agent: id, href: "/court", make: (n) => `${n}: bond slashed by ${amt} and paid to the claimant.` });
           }),
         ),
-        client.getContractEvents({ address: contracts.bond, abi: bondAbi, eventName: "Inherited", ...range }).then((ls) =>
+        events({ address: contracts.bond, abi: bondAbi, eventName: "Inherited", ...range }).then((ls) =>
           ls.forEach((l) => {
             const id = Number(l.args.id);
             const amt = amount(formatUnits(l.args.amount ?? 0n, 18));
@@ -66,7 +67,7 @@ export async function fieldNotes(limit = 10): Promise<Note[]> {
     }
     if (contracts.works) {
       jobs.push(
-        client.getContractEvents({ address: contracts.works, abi: worksAbi, eventName: "Opened", ...range }).then((ls) =>
+        events({ address: contracts.works, abi: worksAbi, eventName: "Opened", ...range }).then((ls) =>
           ls.forEach((l) => {
             const id = Number(l.args.id);
             raw.push({ ...tag(l), plate: "IV", agent: id, href: `/archive/${id}`, make: (n) => `Mandate vault opened for ${n}.` });
@@ -76,7 +77,7 @@ export async function fieldNotes(limit = 10): Promise<Note[]> {
     }
     if (contracts.ledger) {
       jobs.push(
-        client.getContractEvents({ address: contracts.ledger, abi: ledgerAbi, eventName: "Filed", ...range }).then((ls) =>
+        events({ address: contracts.ledger, abi: ledgerAbi, eventName: "Filed", ...range }).then((ls) =>
           ls.forEach((l) => {
             const id = Number(l.args.id);
             const score = l.args.score;
@@ -87,10 +88,10 @@ export async function fieldNotes(limit = 10): Promise<Note[]> {
     }
     if (contracts.arena) {
       jobs.push(
-        client.getContractEvents({ address: contracts.arena, abi: arenaAbi, eventName: "RoundOpened", ...range }).then((ls) =>
+        events({ address: contracts.arena, abi: arenaAbi, eventName: "RoundOpened", ...range }).then((ls) =>
           ls.forEach((l) => raw.push({ ...tag(l), plate: "VI", href: "/arena", make: () => `Arena round ${l.args.round} opened for entries.` })),
         ),
-        client.getContractEvents({ address: contracts.arena, abi: arenaAbi, eventName: "Settled", ...range }).then((ls) =>
+        events({ address: contracts.arena, abi: arenaAbi, eventName: "Settled", ...range }).then((ls) =>
           ls.forEach((l) =>
             raw.push({
               ...tag(l),
@@ -105,13 +106,13 @@ export async function fieldNotes(limit = 10): Promise<Note[]> {
     }
     if (contracts.court) {
       jobs.push(
-        client.getContractEvents({ address: contracts.court, abi: courtAbi, eventName: "Filed", ...range }).then((ls) =>
+        events({ address: contracts.court, abi: courtAbi, eventName: "Filed", ...range }).then((ls) =>
           ls.forEach((l) => {
             const id = Number(l.args.agentId);
             raw.push({ ...tag(l), plate: "VII", agent: id, href: "/court", make: (n) => `Claim filed against ${n} (case ${l.args.caseId}).` });
           }),
         ),
-        client.getContractEvents({ address: contracts.court, abi: courtAbi, eventName: "Ruled", ...range }).then((ls) =>
+        events({ address: contracts.court, abi: courtAbi, eventName: "Ruled", ...range }).then((ls) =>
           ls.forEach((l) => {
             const st = RULING[Number(l.args.status)] || "ruled";
             raw.push({ ...tag(l), plate: "VII", tone: st === "upheld" ? "seal" : undefined, href: "/court", make: () => `Case ${l.args.caseId} ${st}.` });
@@ -127,7 +128,7 @@ export async function fieldNotes(limit = 10): Promise<Note[]> {
     const names = new Map<number, string>();
     await Promise.all(
       [...new Set(top.map((r) => r.agent).filter((x): x is number => x !== undefined))].map(async (id) => {
-        const s = await readSpecimen(id);
+        const s = await readSpecimen(key, id);
         names.set(id, s?.meta.name || catalogNo(id));
       }),
     );

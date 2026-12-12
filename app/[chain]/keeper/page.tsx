@@ -1,4 +1,4 @@
-import { networkLabel } from "@/lib/chain";
+import { keyOf, net } from "@/lib/chain";
 import { PageHeader } from "@/components/PageHeader";
 import type { Metadata } from "next";
 import { KeeperDesk } from "./KeeperDesk";
@@ -8,7 +8,8 @@ export const metadata: Metadata = {
   description: "Keep your agents alive, bonded and on mandate: heartbeats, wills, bonds and vaults.",
 };
 
-export default function KeeperPage() {
+export default async function KeeperPage({ params }: PageProps<"/[chain]/keeper">) {
+  const { networkReading } = net(keyOf((await params).chain));
   return (
     <>
       <PageHeader
@@ -25,7 +26,7 @@ export default function KeeperPage() {
           { label: "Heartbeat", value: "Signed", note: "by keeper or agent wallet" },
           { label: "Withdrawal notice", value: "7 days", note: "bonds stay slashable" },
           { label: "Vault access", value: "Keeper", note: "withdraw at any time" },
-          { label: "Network", value: networkLabel.replace("Elysium ", ""), note: networkLabel.startsWith("Elysium") ? "Elysium" : "development" },
+          networkReading,
         ]}
       />
       <section className="mx-auto mt-10 max-w-[1320px] px-5 md:px-10">

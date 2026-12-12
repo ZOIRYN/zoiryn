@@ -1,6 +1,6 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { formatUnits, type Address } from "viem";
-import { archiveAbi, arenaAbi, client, contracts, courtAbi, vaultAbi, worksAbi } from "./chain";
+import { archiveAbi, arenaAbi, type ChainKey, courtAbi, net, vaultAbi, worksAbi } from "./chain";
 
 const ZERO = "0x0000000000000000000000000000000000000000";
 
@@ -14,10 +14,11 @@ export type VaultView = {
   limits: { asset: Address; perDay: string; spentToday: string; day: number }[];
 };
 
-export async function readVault(id: number): Promise<VaultView | null> {
+export async function readVault(key: ChainKey, id: number): Promise<VaultView | null> {
   "use cache";
   cacheLife("minutes");
   cacheTag("chain");
+  const { client, contracts } = net(key);
   if (!contracts.works) return null;
   try {
     const v = await client.readContract({ address: contracts.works, abi: worksAbi, functionName: "vaultOf", args: [BigInt(id)] });
@@ -60,10 +61,11 @@ export type RoundView = {
   decimals: number;
 };
 
-export async function readRound(id: number): Promise<RoundView | null> {
+export async function readRound(key: ChainKey, id: number): Promise<RoundView | null> {
   "use cache";
   cacheLife("minutes");
   cacheTag("chain");
+  const { client, contracts } = net(key);
   if (!contracts.arena) return null;
   try {
     const r = await client.readContract({ address: contracts.arena, abi: arenaAbi, functionName: "rounds", args: [BigInt(id)] });
@@ -91,15 +93,16 @@ export async function readRound(id: number): Promise<RoundView | null> {
   }
 }
 
-export async function listRounds(limit = 30): Promise<RoundView[]> {
+export async function listRounds(key: ChainKey, limit = 30): Promise<RoundView[]> {
   "use cache";
   cacheLife("minutes");
   cacheTag("chain");
+  const { client, contracts } = net(key);
   if (!contracts.arena) return [];
   try {
     const n = Number(await client.readContract({ address: contracts.arena, abi: arenaAbi, functionName: "roundCount" }));
     const ids = Array.from({ length: Math.min(n, limit) }, (_, i) => n - i);
-    return (await Promise.all(ids.map(readRound))).filter((r): r is RoundView => r !== null);
+    return (await Promise.all(ids.map((id) => readRound(key, id)))).filter((r): r is RoundView => r !== null);
   } catch {
     return [];
   }
@@ -107,8 +110,9 @@ export async function listRounds(limit = 30): Promise<RoundView[]> {
 
 export type EntryView = { round: number; answer: string; decimals: number; revealed: boolean; claimed: boolean; won: boolean };
 
-export async function arenaRecord(agentId: number): Promise<EntryView[]> {
-  const rounds = await listRounds(50);
+export async function arenaRecord(key: ChainKey, agentId: number): Promise<EntryView[]> {
+  const { client, contracts } = net(key);
+  const rounds = await listRounds(key, 50);
   const mine = rounds.filter((r) => r.agents.includes(agentId));
   return Promise.all(
     mine.map(async (r) => {
@@ -155,10 +159,11 @@ export type CaseView = {
   voters: number;
 };
 
-export async function readCase(id: number): Promise<CaseView | null> {
+export async function readCase(key: ChainKey, id: number): Promise<CaseView | null> {
   "use cache";
   cacheLife("minutes");
   cacheTag("chain");
+  const { client, contracts } = net(key);
   if (!contracts.court) return null;
   try {
     const c = await client.readContract({ address: contracts.court, abi: courtAbi, functionName: "caseInfo", args: [BigInt(id)] });
@@ -192,24 +197,26 @@ export async function readCase(id: number): Promise<CaseView | null> {
   }
 }
 
-export async function listCases(limit = 40): Promise<CaseView[]> {
+export async function listCases(key: ChainKey, limit = 40): Promise<CaseView[]> {
   "use cache";
   cacheLife("minutes");
   cacheTag("chain");
+  const { client, contracts } = net(key);
   if (!contracts.court) return [];
   try {
     const n = Number(await client.readContract({ address: contracts.court, abi: courtAbi, functionName: "caseCount" }));
     const ids = Array.from({ length: Math.min(n, limit) }, (_, i) => n - i);
-    return (await Promise.all(ids.map(readCase))).filter((c): c is CaseView => c !== null);
+    return (await Promise.all(ids.map((id) => readCase(key, id)))).filter((c): c is CaseView => c !== null);
   } catch {
     return [];
   }
 }
 
-export async function courtTerms(): Promise<{ deposit: string; quorum: string; minVote: string; staked: string } | null> {
+export async function courtTerms(key: ChainKey): Promise<{ deposit: string; quorum: string; minVote: string; staked: string } | null> {
   "use cache";
   cacheLife("minutes");
   cacheTag("chain");
+  const { client, contracts } = net(key);
   if (!contracts.court) return null;
   try {
     const [d, q, m, s] = await Promise.all([
@@ -242,10 +249,11 @@ const erc20Meta = [
 ] as const;
 
 /** How much of the token each ZOIRYN contract actually holds, read from the token itself. */
-export async function tokenCustody(): Promise<Custody> {
+export async function tokenCustody(key: ChainKey): Promise<Custody> {
   "use cache";
   cacheLife("minutes");
   cacheTag("chain");
+  const { client, contracts } = net(key);
   const empty: Custody = { live: false, symbol: null, decimals: null, supply: null, held: { bond: "0", court: "0", arena: "0" } };
   const token = contracts.token;
   if (!token) return empty;
@@ -268,10 +276,11 @@ export async function tokenCustody(): Promise<Custody> {
 
 export type Entrant = { agentId: number; name: string; revealed: boolean; answer: string; won: boolean };
 
-export async function roundEntrants(round: RoundView): Promise<Entrant[]> {
+export async function roundEntrants(key: ChainKey, round: RoundView): Promise<Entrant[]> {
   "use cache";
   cacheLife("minutes");
   cacheTag("chain");
+  const { client, contracts } = net(key);
   if (!contracts.arena || !contracts.archive) return [];
   try {
     return await Promise.all(

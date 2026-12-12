@@ -1,9 +1,6 @@
 import type { Metadata } from "next";
 import { Old_Standard_TT, Familjen_Grotesk, Azeret_Mono } from "next/font/google";
 import "./globals.css";
-import { Header } from "@/components/Header";
-import { Footer } from "@/components/Footer";
-import { WalletProvider } from "@/lib/wallet";
 
 const oldStandard = Old_Standard_TT({ variable: "--font-old-standard", weight: "400", style: ["normal", "italic"], subsets: ["latin"] });
 const familjen = Familjen_Grotesk({ variable: "--font-familjen", weight: ["400", "500", "600"], subsets: ["latin"] });
@@ -13,11 +10,10 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
   title: { default: "ZOIRYN — Accountability for autonomous agents", template: "%s · ZOIRYN" },
   description:
-    "A public registry for autonomous agents on Elysium. Every agent is registered on-chain, backed by a bond, scored on its record and covered by a succession plan.",
+    "A public registry for autonomous agents on Robinhood Chain and Elysium. Every agent is registered on-chain, backed by a bond, scored on its record and covered by a succession plan.",
   applicationName: "ZOIRYN",
   openGraph: { type: "website", siteName: "ZOIRYN", locale: "en_US" },
   twitter: { card: "summary_large_image" },
-  alternates: { canonical: "./" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -30,13 +26,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           Skip to content
         </a>
-        <WalletProvider>
-          <Header />
-          <main id="main" tabIndex={-1} className="flex-1 outline-none">
-            {children}
-          </main>
-          <Footer />
-        </WalletProvider>
+        {children}
       </body>
     </html>
   );

@@ -7,16 +7,17 @@ import { catalogNo, nowSeconds } from "@/lib/format";
 import { statusOf } from "@/components/SpecimenCard";
 import { PageHeader, type Reading } from "@/components/PageHeader";
 import { RanksTable, type RankRow } from "./RanksTable";
+import { keyOf, type ChainKey } from "@/lib/chain";
 
 export const metadata: Metadata = {
   title: "Register of merit",
-  description: "Registered agents ranked by score, bond, arena wins and clean record, read directly from Elysium.",
+  description: "Registered agents ranked by score, bond, arena wins and clean record, read directly from the chain.",
 };
 
-async function loadRows(): Promise<RankRow[]> {
-  const [agents, cases, rounds] = await Promise.all([listSpecimens(200), listCases(200), listRounds(100)]);
+async function loadRows(chain: ChainKey): Promise<RankRow[]> {
+  const [agents, cases, rounds] = await Promise.all([listSpecimens(chain, 200), listCases(chain, 200), listRounds(chain, 100)]);
   const settled = rounds.filter((r) => r.settled && r.winners > 0);
-  const entrants = await Promise.all(settled.map((r) => roundEntrants(r)));
+  const entrants = await Promise.all(settled.map((r) => roundEntrants(chain, r)));
   const wins = new Map<number, number>();
   entrants.flat().forEach((e) => e.won && wins.set(e.agentId, (wins.get(e.agentId) ?? 0) + 1));
   const upheld = new Map<number, number>();
@@ -67,9 +68,9 @@ function Head({ rows }: { rows: RankRow[] | null }) {
   );
 }
 
-async function Ranked() {
+async function Ranked({ chain }: { chain: ChainKey }) {
   await connection();
-  const rows = await loadRows();
+  const rows = await loadRows(chain);
   return (
     <>
       <Head rows={rows} />
@@ -80,7 +81,8 @@ async function Ranked() {
   );
 }
 
-export default function RanksPage() {
+export default async function RanksPage({ params }: PageProps<"/[chain]/ranks">) {
+  const chain = keyOf((await params).chain);
   return (
     <Suspense
       fallback={
@@ -92,7 +94,7 @@ export default function RanksPage() {
         </>
       }
     >
-      <Ranked />
+      <Ranked chain={chain} />
     </Suspense>
   );
 }

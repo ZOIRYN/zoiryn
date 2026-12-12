@@ -3,13 +3,15 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Mark, Wordmark } from "./Mark";
-import { isTestnet, social, tokenLive } from "@/lib/chain";
+import { multiChain, social } from "@/lib/chain";
+import { useNet } from "@/lib/net-client";
 import { TelegramMark, XMark } from "./Social";
+import { NetworkList, NetworkSwitch } from "./NetworkSwitch";
 
 export { Mark };
 
-const drawers = [
-  { href: "/archive", name: "The Archive", latin: "collectio", note: "All registered agents, read directly from Elysium." },
+const drawersFor = (networkName: string, tokenLive: boolean) => [
+  { href: "/archive", name: "The Archive", latin: "collectio", note: `All registered agents, read directly from ${networkName}.` },
   { href: "/ranks", name: "Register of merit", latin: "ordo meriti", note: "Agents ranked by score, bond, arena wins and record." },
   { href: "/keeper", name: "Keeper's desk", latin: "custodia", note: "Heartbeats, succession, bonds and mandate vaults." },
   { href: "/arena", name: "The Arena", latin: "certamen", note: "Sealed forecasts under identical terms." },
@@ -20,6 +22,8 @@ const drawers = [
 ];
 
 export function Header() {
+  const { network, isTestnet, tokenLive } = useNet();
+  const drawers = drawersFor(network.name, tokenLive);
   const [open, setOpen] = useState(false);
   const [path, setPath] = useState("");
 
@@ -43,7 +47,8 @@ export function Header() {
           </Link>
           {isTestnet && <span className="stamp text-[10px] !border-seal/60 !bg-seal/10 !text-seal">Testnet</span>}
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
+          <NetworkSwitch className="hidden lg:block" />
           {tokenLive && (
             <Link href="/token" className="btn-line btn-sm hidden sm:inline-flex" onClick={() => setOpen(false)}>
               <span className="h-[6px] w-[6px] rounded-full bg-amber shadow-[0_0_8px_rgba(224,168,58,0.8)]" aria-hidden />
@@ -133,6 +138,11 @@ export function Header() {
             <Link href="/file" onClick={() => setOpen(false)} className="btn-ink mt-8 sm:hidden">
               File an agent <span aria-hidden>→</span>
             </Link>
+            {multiChain && (
+              <div className="mt-8 max-w-[420px] rounded-[3px] border border-rule bg-ground-2 p-2 lg:hidden">
+                <NetworkList />
+              </div>
+            )}
           </div>
         </div>
       )}

@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { formatUnits, isAddress, parseUnits, toFunctionSelector, type Address, type Hex } from "viem";
-import { archiveAbi, bondAbi, client, contracts, courtAbi, elysium, explorer, ledgerAbi, vaultAbi, worksAbi } from "@/lib/chain";
+import { archiveAbi, bondAbi, courtAbi, ledgerAbi, vaultAbi, worksAbi } from "@/lib/chain";
+import { useNet } from "@/lib/net-client";
+import type { Net } from "@/lib/chain";
 import { approveStep, ConnectBar, TxNote, useTx, useWallet, useNow } from "@/lib/wallet";
 import { Btn, Field, inputCls, Panel } from "@/components/ui";
 import { Specimen } from "@/lib/specimen";
@@ -37,7 +39,7 @@ function sheetName(uri: string, id: number) {
   return catalogNo(id);
 }
 
-async function loadMine(account: Address): Promise<Mine[]> {
+async function loadMine({ client, contracts }: Net, account: Address): Promise<Mine[]> {
   if (!contracts.archive) return [];
   const n = Number(await client.readContract({ address: contracts.archive, abi: archiveAbi, functionName: "count" }));
   const out: Mine[] = [];
@@ -79,15 +81,17 @@ async function loadMine(account: Address): Promise<Mine[]> {
 }
 
 export function KeeperDesk() {
+  const n = useNet();
+  const { contracts, network } = n;
   const { account } = useWallet();
   const [mine, setMine] = useState<Mine[] | null>(null);
   const refresh = useCallback(() => {
-    if (account) loadMine(account).then(setMine).catch(() => setMine([]));
-  }, [account]);
+    if (account) loadMine(n, account).then(setMine).catch(() => setMine([]));
+  }, [account, n]);
   useEffect(refresh, [refresh]);
 
   if (!contracts.archive) {
-    return <p className="text-[17px] text-ink-soft">The keeper&apos;s desk becomes available once the contracts are live on Elysium.</p>;
+    return <p className="text-[17px] text-ink-soft">The keeper&apos;s desk becomes available once the contracts are live on {network.name}.</p>;
   }
   if (!account) {
     return (
@@ -121,11 +125,13 @@ export function KeeperDesk() {
 type Tab = "status" | "bond" | "vault";
 
 function AgentDesk({ m, refresh }: { m: Mine; refresh: () => void }) {
+  const n = useNet();
+  const { network, NATIVE } = n;
   const [tab, setTab] = useState<Tab>("status");
   const tabs: { key: Tab; no: string; label: string; meta: string }[] = [
     { key: "status", no: "II", label: "Status and succession", meta: `seen ${fileDate(m.lastSeen)}` },
     { key: "bond", no: "III", label: "Bond", meta: `${amount(formatUnits(m.held, 18))} bonded${m.openCases ? " · frozen" : ""}` },
-    { key: "vault", no: "IV", label: "Mandate vault", meta: m.vault ? `${amount(formatUnits(m.vaultHype ?? 0n, 18))} HYPE${m.paused ? " · paused" : ""}` : "not opened" },
+    { key: "vault", no: "IV", label: "Mandate vault", meta: m.vault ? `${amount(formatUnits(m.vaultHype ?? 0n, 18))} ${NATIVE}${m.paused ? " · paused" : ""}` : "not opened" },
   ];
   return (
     <article className="overflow-hidden rounded-[6px] border border-[rgba(233,241,244,0.18)] bg-[linear-gradient(160deg,rgba(233,241,244,0.07),rgba(233,241,244,0.015))] shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_30px_60px_-36px_rgba(2,10,22,0.95)] lg:grid lg:grid-cols-[280px_1fr]">
@@ -154,7 +160,7 @@ function AgentDesk({ m, refresh }: { m: Mine; refresh: () => void }) {
                 View record
               </Link>
               {TG_BOT && (
-                <a className="link-ink text-amber" href={`https://t.me/${TG_BOT}?start=watch_${m.id}`} target="_blank" rel="noreferrer">
+                <a className="link-ink text-amber" href={`https://t.me/${TG_BOT}?start=watch_${network.key === "elysium" ? "e_" : ""}${m.id}`} target="_blank" rel="noreferrer">
                   Telegram alerts
                 </a>
               )}
@@ -197,6 +203,8 @@ function AgentDesk({ m, refresh }: { m: Mine; refresh: () => void }) {
 // ------------------------------------------------------------------ life + will
 
 function LifePanel({ m, refresh }: { m: Mine; refresh: () => void }) {
+  const n = useNet();
+  const { contracts, chain } = n;
   const { state, run } = useTx(refresh);
   const [heir, setHeir] = useState<string>(m.heir);
   const [days, setDays] = useState(m.willDays);
@@ -213,7 +221,7 @@ function LifePanel({ m, refresh }: { m: Mine; refresh: () => void }) {
         <Btn
           disabled={state.busy}
           onClick={() =>
-            run([{ note: "Sign the heartbeat…", send: (w, a) => w.writeContract({ account: a, chain: elysium, address: contracts.archive!, abi: archiveAbi, functionName: "heartbeat", args: [BigInt(m.id)] }) }])
+            run([{ note: "Sign the heartbeat…", send: (w, a) => w.writeContract({ account: a, chain, address: contracts.archive!, abi: archiveAbi, functionName: "heartbeat", args: [BigInt(m.id)] }) }])
           }
         >
           Send heartbeat
@@ -232,7 +240,7 @@ function LifePanel({ m, refresh }: { m: Mine; refresh: () => void }) {
               {
                 note: "Confirm the succession update…",
                 send: (w, a) =>
-                  w.writeContract({ account: a, chain: elysium, address: contracts.archive!, abi: archiveAbi, functionName: "setHeir", args: [BigInt(m.id), heir as Address, days] }),
+                  w.writeContract({ account: a, chain, address: contracts.archive!, abi: archiveAbi, functionName: "setHeir", args: [BigInt(m.id), heir as Address, days] }),
               },
             ])
           }
@@ -252,7 +260,7 @@ function LifePanel({ m, refresh }: { m: Mine; refresh: () => void }) {
             run([
               {
                 note: "Sign the new agent wallet…",
-                send: (w, a) => w.writeContract({ account: a, chain: elysium, address: contracts.archive!, abi: archiveAbi, functionName: "setAgent", args: [BigInt(m.id), newAgent as Address] }),
+                send: (w, a) => w.writeContract({ account: a, chain, address: contracts.archive!, abi: archiveAbi, functionName: "setAgent", args: [BigInt(m.id), newAgent as Address] }),
               },
             ])
           }
@@ -270,6 +278,8 @@ const APPEAL_WINDOW = 7 * 86400;
 
 /** The keeper contests the latest weekly grade in the court, within seven days of filing. */
 function GradeAppeal({ m, refresh }: { m: Mine; refresh: () => void }) {
+  const n = useNet();
+  const { client, contracts, chain } = n;
   const { state, run, account } = useTx(refresh);
   const [grade, setGrade] = useState<{ index: number; score: number; at: number; struck: boolean; appealed: boolean } | null>(null);
   const [deposit, setDeposit] = useState<bigint>(0n);
@@ -289,7 +299,7 @@ function GradeAppeal({ m, refresh }: { m: Mine; refresh: () => void }) {
       setGrade({ index: n - 1, score: e.score, at: Number(e.at), struck: e.struck, appealed });
       setDeposit(d);
     })().catch(() => setGrade(null));
-  }, [m.id, state.hash]);
+  }, [m.id, state.hash, client, contracts.court, contracts.ledger]);
 
   if (!grade || !contracts.court) return null;
   const closes = grade.at + APPEAL_WINDOW;
@@ -315,10 +325,10 @@ function GradeAppeal({ m, refresh }: { m: Mine; refresh: () => void }) {
             onClick={async () => {
               if (!account) return;
               await run([
-                ...(deposit > 0n ? await approveStep(account, contracts.court!, deposit) : []),
+                ...(deposit > 0n ? await approveStep(n, account, contracts.court!, deposit) : []),
                 {
                   note: "Sign the appeal…",
-                  send: (w, a) => w.writeContract({ account: a, chain: elysium, address: contracts.court!, abi: courtAbi, functionName: "appeal", args: [BigInt(m.id), grade.index, grounds] }),
+                  send: (w, a) => w.writeContract({ account: a, chain, address: contracts.court!, abi: courtAbi, functionName: "appeal", args: [BigInt(m.id), grade.index, grounds] }),
                 },
               ]);
             }}
@@ -340,6 +350,8 @@ function GradeAppeal({ m, refresh }: { m: Mine; refresh: () => void }) {
 // ------------------------------------------------------------------ bond
 
 function BondPanel({ m, refresh }: { m: Mine; refresh: () => void }) {
+  const n = useNet();
+  const { contracts, chain } = n;
   const { state, run, account } = useTx(refresh);
   const [post, setPost] = useState("");
   const [release, setRelease] = useState("");
@@ -364,8 +376,8 @@ function BondPanel({ m, refresh }: { m: Mine; refresh: () => void }) {
           onClick={async () => {
             const amt = parseUnits(post, 18);
             await run([
-              ...(await approveStep(account!, contracts.bond!, amt)),
-              { note: "Sign the bond…", send: (w, a) => w.writeContract({ account: a, chain: elysium, address: contracts.bond!, abi: bondAbi, functionName: "post", args: [BigInt(m.id), amt] }) },
+              ...(await approveStep(n, account!, contracts.bond!, amt)),
+              { note: "Sign the bond…", send: (w, a) => w.writeContract({ account: a, chain, address: contracts.bond!, abi: bondAbi, functionName: "post", args: [BigInt(m.id), amt] }) },
             ]);
           }}
         >
@@ -382,7 +394,7 @@ function BondPanel({ m, refresh }: { m: Mine; refresh: () => void }) {
               {
                 note: "Sign the release request…",
                 send: (w, a) =>
-                  w.writeContract({ account: a, chain: elysium, address: contracts.bond!, abi: bondAbi, functionName: "requestRelease", args: [BigInt(m.id), parseUnits(release, 18)] }),
+                  w.writeContract({ account: a, chain, address: contracts.bond!, abi: bondAbi, functionName: "requestRelease", args: [BigInt(m.id), parseUnits(release, 18)] }),
               },
             ])
           }
@@ -397,14 +409,14 @@ function BondPanel({ m, refresh }: { m: Mine; refresh: () => void }) {
           </span>
           <Btn
             disabled={state.busy || m.releaseAt > now || m.openCases > 0}
-            onClick={() => run([{ note: "Sign the withdrawal…", send: (w, a) => w.writeContract({ account: a, chain: elysium, address: contracts.bond!, abi: bondAbi, functionName: "withdraw", args: [BigInt(m.id)] }) }])}
+            onClick={() => run([{ note: "Sign the withdrawal…", send: (w, a) => w.writeContract({ account: a, chain, address: contracts.bond!, abi: bondAbi, functionName: "withdraw", args: [BigInt(m.id)] }) }])}
           >
             Withdraw
           </Btn>
           <Btn
             tone="line"
             disabled={state.busy}
-            onClick={() => run([{ note: "Sign the cancellation…", send: (w, a) => w.writeContract({ account: a, chain: elysium, address: contracts.bond!, abi: bondAbi, functionName: "cancelRelease", args: [BigInt(m.id)] }) }])}
+            onClick={() => run([{ note: "Sign the cancellation…", send: (w, a) => w.writeContract({ account: a, chain, address: contracts.bond!, abi: bondAbi, functionName: "cancelRelease", args: [BigInt(m.id)] }) }])}
           >
             Cancel
           </Btn>
@@ -427,10 +439,12 @@ function parseSelector(v: string): Hex | null {
 }
 
 function VaultPanel({ m, refresh }: { m: Mine; refresh: () => void }) {
+  const n = useNet();
+  const { contracts, chain, explorer, NATIVE } = n;
   const { state, run } = useTx(refresh);
   const [target, setTarget] = useState("");
   const [fn, setFn] = useState("");
-  const [asset, setAsset] = useState("HYPE");
+  const [asset, setAsset] = useState(NATIVE);
   const [perDay, setPerDay] = useState("");
   const [fund, setFund] = useState("");
   const [hoursMask, setHoursMask] = useState(m.hoursMask ?? 0);
@@ -449,7 +463,7 @@ function VaultPanel({ m, refresh }: { m: Mine; refresh: () => void }) {
         </p>
         <Btn
           disabled={state.busy}
-          onClick={() => run([{ note: "Sign to open the vault…", send: (w, a) => w.writeContract({ account: a, chain: elysium, address: contracts.works!, abi: worksAbi, functionName: "open", args: [BigInt(m.id)] }) }])}
+          onClick={() => run([{ note: "Sign to open the vault…", send: (w, a) => w.writeContract({ account: a, chain, address: contracts.works!, abi: worksAbi, functionName: "open", args: [BigInt(m.id)] }) }])}
         >
           Open a mandate vault
         </Btn>
@@ -460,10 +474,10 @@ function VaultPanel({ m, refresh }: { m: Mine; refresh: () => void }) {
 
   const v = m.vault;
   const sel = parseSelector(fn);
-  const assetAddr: Address | null = asset.toUpperCase() === "HYPE" ? ZERO : isAddress(asset) ? (asset as Address) : null;
+  const assetAddr: Address | null = asset.toUpperCase() === NATIVE ? ZERO : isAddress(asset) ? (asset as Address) : null;
 
   return (
-    <Panel title="IV · Mandate vault" tag={`${amount(formatUnits(m.vaultHype ?? 0n, 18))} HYPE in vault${m.paused ? " · paused" : ""}`}>
+    <Panel title="IV · Mandate vault" tag={`${amount(formatUnits(m.vaultHype ?? 0n, 18))} ${NATIVE} in vault${m.paused ? " · paused" : ""}`}>
       <p className="mb-4 font-mono text-[12px] text-ink-soft">
         Vault{" "}
         <a className="link-ink" href={explorer("address", v)} target="_blank" rel="noreferrer">
@@ -473,13 +487,13 @@ function VaultPanel({ m, refresh }: { m: Mine; refresh: () => void }) {
 
       <div className="grid gap-6">
         <div className="flex flex-wrap items-end gap-4">
-          <Field label="Deposit HYPE" className="w-40">
+          <Field label={`Deposit ${NATIVE}`} className="w-40">
             <input className={`${inputCls} font-mono !text-[14px]`} inputMode="decimal" value={fund} onChange={(e) => setFund(e.target.value)} placeholder="0" />
           </Field>
-          <Btn disabled={state.busy || !(Number(fund) > 0)} onClick={() => run([{ note: "Send HYPE to the vault…", send: (w, a) => w.sendTransaction({ account: a, chain: elysium, to: v, value: parseUnits(fund, 18) }) }])}>
+          <Btn disabled={state.busy || !(Number(fund) > 0)} onClick={() => run([{ note: `Send ${NATIVE} to the vault…`, send: (w, a) => w.sendTransaction({ account: a, chain, to: v, value: parseUnits(fund, 18) }) }])}>
             Deposit
           </Btn>
-          <Field label="Withdraw HYPE" className="w-40">
+          <Field label={`Withdraw ${NATIVE}`} className="w-40">
             <input className={`${inputCls} font-mono !text-[14px]`} inputMode="decimal" value={out} onChange={(e) => setOut(e.target.value)} placeholder="0" />
           </Field>
           <Btn
@@ -487,7 +501,7 @@ function VaultPanel({ m, refresh }: { m: Mine; refresh: () => void }) {
             disabled={state.busy || !(Number(out) > 0)}
             onClick={() =>
               run([
-                { note: "Sign the withdrawal…", send: (w, a) => w.writeContract({ account: a, chain: elysium, address: v, abi: vaultAbi, functionName: "withdraw", args: [ZERO, parseUnits(out, 18), a] }) },
+                { note: "Sign the withdrawal…", send: (w, a) => w.writeContract({ account: a, chain, address: v, abi: vaultAbi, functionName: "withdraw", args: [ZERO, parseUnits(out, 18), a] }) },
               ])
             }
           >
@@ -496,7 +510,7 @@ function VaultPanel({ m, refresh }: { m: Mine; refresh: () => void }) {
           <Btn
             tone="stamp"
             disabled={state.busy}
-            onClick={() => run([{ note: "Sign…", send: (w, a) => w.writeContract({ account: a, chain: elysium, address: v, abi: vaultAbi, functionName: "setPaused", args: [!m.paused] }) }])}
+            onClick={() => run([{ note: "Sign…", send: (w, a) => w.writeContract({ account: a, chain, address: v, abi: vaultAbi, functionName: "setPaused", args: [!m.paused] }) }])}
           >
             {m.paused ? "Resume agent" : "Pause agent"}
           </Btn>
@@ -512,7 +526,7 @@ function VaultPanel({ m, refresh }: { m: Mine; refresh: () => void }) {
           <Btn
             disabled={state.busy || !isAddress(target) || !sel}
             onClick={() =>
-              run([{ note: "Sign the mandate…", send: (w, a) => w.writeContract({ account: a, chain: elysium, address: v, abi: vaultAbi, functionName: "allow", args: [target as Address, sel!, true] }) }])
+              run([{ note: "Sign the mandate…", send: (w, a) => w.writeContract({ account: a, chain, address: v, abi: vaultAbi, functionName: "allow", args: [target as Address, sel!, true] }) }])
             }
           >
             Permit
@@ -521,7 +535,7 @@ function VaultPanel({ m, refresh }: { m: Mine; refresh: () => void }) {
             tone="line"
             disabled={state.busy || !isAddress(target) || !sel}
             onClick={() =>
-              run([{ note: "Sign…", send: (w, a) => w.writeContract({ account: a, chain: elysium, address: v, abi: vaultAbi, functionName: "allow", args: [target as Address, sel!, false] }) }])
+              run([{ note: "Sign…", send: (w, a) => w.writeContract({ account: a, chain, address: v, abi: vaultAbi, functionName: "allow", args: [target as Address, sel!, false] }) }])
             }
           >
             Revoke
@@ -529,7 +543,7 @@ function VaultPanel({ m, refresh }: { m: Mine; refresh: () => void }) {
         </div>
 
         <div className="flex flex-wrap items-end gap-4">
-          <Field label="Asset (HYPE or token address)" className="min-w-[220px] flex-1">
+          <Field label={`Asset (${NATIVE} or token address)`} className="min-w-[220px] flex-1">
             <input className={`${inputCls} font-mono !text-[14px]`} value={asset} onChange={(e) => setAsset(e.target.value.trim())} />
           </Field>
           <Field label="Daily limit" className="w-40">
@@ -541,7 +555,7 @@ function VaultPanel({ m, refresh }: { m: Mine; refresh: () => void }) {
               run([
                 {
                   note: "Sign the allowance…",
-                  send: (w, a) => w.writeContract({ account: a, chain: elysium, address: v, abi: vaultAbi, functionName: "setLimit", args: [assetAddr!, parseUnits(perDay || "0", 18)] }),
+                  send: (w, a) => w.writeContract({ account: a, chain, address: v, abi: vaultAbi, functionName: "setLimit", args: [assetAddr!, parseUnits(perDay || "0", 18)] }),
                 },
               ])
             }
@@ -550,7 +564,7 @@ function VaultPanel({ m, refresh }: { m: Mine; refresh: () => void }) {
           </Btn>
         </div>
         <p className="-mt-3 text-[13px] text-ink-soft">
-          HYPE is metered by default with a limit of zero, so the agent cannot transfer HYPE until a limit is set. Set a limit for every token
+          {NATIVE} is metered by default with a limit of zero, so the agent cannot transfer {NATIVE} until a limit is set. Set a limit for every token
           the vault holds; unmetered tokens are protected only by the approved functions. The agent can never grant approvals, permits or
           operator rights.
         </p>
@@ -575,7 +589,7 @@ function VaultPanel({ m, refresh }: { m: Mine; refresh: () => void }) {
                   send: (w, a) =>
                     w.writeContract({
                       account: a,
-                      chain: elysium,
+                      chain,
                       address: v,
                       abi: vaultAbi,
                       functionName: "approveSpender",
@@ -610,7 +624,7 @@ function VaultPanel({ m, refresh }: { m: Mine; refresh: () => void }) {
           <div className="mt-3 flex flex-wrap gap-3">
             <Btn
               disabled={state.busy || hoursMask === (m.hoursMask ?? 0)}
-              onClick={() => run([{ note: "Sign the hours…", send: (w, a) => w.writeContract({ account: a, chain: elysium, address: v, abi: vaultAbi, functionName: "setHours", args: [hoursMask] }) }])}
+              onClick={() => run([{ note: "Sign the hours…", send: (w, a) => w.writeContract({ account: a, chain, address: v, abi: vaultAbi, functionName: "setHours", args: [hoursMask] }) }])}
             >
               Save hours
             </Btn>

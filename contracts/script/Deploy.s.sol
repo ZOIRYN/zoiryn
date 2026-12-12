@@ -11,9 +11,11 @@ import {ZoirynArena} from "../src/ZoirynArena.sol";
 import {ZoirynCourt} from "../src/ZoirynCourt.sol";
 import {Guarded} from "../src/Guarded.sol";
 
-/// Deploys the whole archive on Elysium (chain 99901) and wires it together.
+/// Deploys the whole archive and wires it together. The same script serves every network:
+///   Robinhood Chain (4663, gas in ETH):  --rpc-url https://rpc.mainnet.chain.robinhood.com
+///   Elysium (99901, gas in HYPE):        --rpc-url https://rpc.elysium.kinetiq.xyz
 /// The OWNER signs in their own terminal:
-///   CLERK=0x... forge script script/Deploy.s.sol --rpc-url https://rpc.elysium.kinetiq.xyz --broadcast --interactives 1
+///   CLERK=0x... forge script script/Deploy.s.sol --rpc-url <network rpc> --broadcast --interactives 1
 /// CLERK is the wallet the clerk service signs ledger entries and arena outcomes with.
 contract Deploy is Script {
     function run() external {

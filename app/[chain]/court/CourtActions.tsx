@@ -3,13 +3,16 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { encodeAbiParameters, formatUnits, keccak256, parseUnits, toHex, type Hex } from "viem";
-import { archiveAbi, client, contracts, courtAbi, elysium, ledgerAbi } from "@/lib/chain";
+import { archiveAbi, courtAbi, ledgerAbi } from "@/lib/chain";
+import { useNet } from "@/lib/net-client";
 import { approveStep, ConnectBar, TxNote, useTx, useNow, useWallet } from "@/lib/wallet";
 import { Btn, Field, inputCls } from "@/components/ui";
 import { amount, fileDate } from "@/lib/format";
 import type { CaseView } from "@/lib/reads";
 
 export function FileClaim({ deposit }: { deposit: string }) {
+  const n = useNet();
+  const { contracts, chain } = n;
   const router = useRouter();
   const { state, run, account } = useTx(() => router.refresh());
   const [agentId, setAgentId] = useState("");
@@ -40,11 +43,11 @@ export function FileClaim({ deposit }: { deposit: string }) {
             onClick={async () => {
               const dep = parseUnits(deposit, 18);
               await run([
-                ...(dep > 0n ? await approveStep(account, contracts.court!, dep) : []),
+                ...(dep > 0n ? await approveStep(n, account, contracts.court!, dep) : []),
                 {
                   note: "Sign the claim…",
                   send: (w, a) =>
-                    w.writeContract({ account: a, chain: elysium, address: contracts.court!, abi: courtAbi, functionName: "file", args: [BigInt(agentId), parseUnits(amt, 18), evidence] }),
+                    w.writeContract({ account: a, chain, address: contracts.court!, abi: courtAbi, functionName: "file", args: [BigInt(agentId), parseUnits(amt, 18), evidence] }),
                 },
               ]);
             }}
@@ -62,6 +65,8 @@ export function FileClaim({ deposit }: { deposit: string }) {
 }
 
 export function JurorPanel() {
+  const n = useNet();
+  const { client, contracts, chain } = n;
   const router = useRouter();
   const [me, setMe] = useState<{ stake: bigint; stakedAt: number; pending: number; leaving: bigint; leaveAt: number; reserved: bigint; credit: bigint } | null>(null);
   const [stakeAmt, setStakeAmt] = useState("");
@@ -76,7 +81,7 @@ export function JurorPanel() {
     ]).then(([[stake, stakedAt, pending, leaving, leaveAt, reserved], credit]) =>
       setMe({ stake, stakedAt: Number(stakedAt), pending, leaving, leaveAt: Number(leaveAt), reserved, credit }),
     );
-  }, [me0]);
+  }, [me0, client, contracts.court]);
   useEffect(load, [load]);
 
   const { state, run, account } = useTx(() => {
@@ -119,8 +124,8 @@ export function JurorPanel() {
             onClick={async () => {
               const a = parseUnits(stakeAmt, 18);
               await run([
-                ...(await approveStep(account, contracts.court!, a)),
-                { note: "Sign the stake…", send: (w, acc) => w.writeContract({ account: acc, chain: elysium, address: contracts.court!, abi: courtAbi, functionName: "stake", args: [a] }) },
+                ...(await approveStep(n, account, contracts.court!, a)),
+                { note: "Sign the stake…", send: (w, acc) => w.writeContract({ account: acc, chain, address: contracts.court!, abi: courtAbi, functionName: "stake", args: [a] }) },
               ]);
             }}
           >
@@ -133,7 +138,7 @@ export function JurorPanel() {
             tone="line"
             disabled={state.busy || !(Number(leaveAmt) > 0)}
             onClick={() =>
-              run([{ note: "Sign…", send: (w, a) => w.writeContract({ account: a, chain: elysium, address: contracts.court!, abi: courtAbi, functionName: "requestLeave", args: [parseUnits(leaveAmt, 18)] }) }])
+              run([{ note: "Sign…", send: (w, a) => w.writeContract({ account: a, chain, address: contracts.court!, abi: courtAbi, functionName: "requestLeave", args: [parseUnits(leaveAmt, 18)] }) }])
             }
           >
             Request withdrawal
@@ -141,7 +146,7 @@ export function JurorPanel() {
           {me && me.credit > 0n && (
             <Btn
               disabled={state.busy}
-              onClick={() => run([{ note: "Sign…", send: (w, a) => w.writeContract({ account: a, chain: elysium, address: contracts.court!, abi: courtAbi, functionName: "withdrawCredit" }) }])}
+              onClick={() => run([{ note: "Sign…", send: (w, a) => w.writeContract({ account: a, chain, address: contracts.court!, abi: courtAbi, functionName: "withdrawCredit" }) }])}
             >
               Withdraw held payout {amount(formatUnits(me.credit, 18))}
             </Btn>
@@ -149,7 +154,7 @@ export function JurorPanel() {
           {me && me.leaving > 0n && (
             <Btn
               disabled={state.busy || me.leaveAt > now || me.pending > 0}
-              onClick={() => run([{ note: "Sign…", send: (w, a) => w.writeContract({ account: a, chain: elysium, address: contracts.court!, abi: courtAbi, functionName: "leave" }) }])}
+              onClick={() => run([{ note: "Sign…", send: (w, a) => w.writeContract({ account: a, chain, address: contracts.court!, abi: courtAbi, functionName: "leave" }) }])}
             >
               Withdraw {me.leaveAt > now ? `after ${fileDate(me.leaveAt)}` : "now"}
             </Btn>
@@ -165,13 +170,13 @@ type Ballot = { commit: Hex; revealed: boolean; uphold: boolean; settled: boolea
 type BallotKey = { uphold: boolean; salt: Hex };
 
 const ZERO32 = "0x0000000000000000000000000000000000000000000000000000000000000000";
-const ballotKey = (caseId: number, juror: string) => `zoiryn:ballot:${contracts.court}:${caseId}:${juror.toLowerCase()}`;
+const ballotKey = (court: string | undefined, caseId: number, juror: string) => `zoiryn:ballot:${court}:${caseId}:${juror.toLowerCase()}`;
 
 /** Every key ever generated for this ballot. Keys are only appended, never replaced, so a
  *  repeated or failed submission can never lose the key that matches the sealed hash. */
-function storedKeys(caseId: number, juror: string): BallotKey[] {
+function storedKeys(court: string | undefined, caseId: number, juror: string): BallotKey[] {
   try {
-    const raw = JSON.parse(localStorage.getItem(ballotKey(caseId, juror)) || "[]");
+    const raw = JSON.parse(localStorage.getItem(ballotKey(court, caseId, juror)) || "[]");
     return Array.isArray(raw) ? raw : [raw];
   } catch {
     return [];
@@ -181,6 +186,8 @@ const ballotHash = (caseId: number, juror: Hex, uphold: boolean, salt: Hex) =>
   keccak256(encodeAbiParameters([{ type: "uint256" }, { type: "address" }, { type: "bool" }, { type: "bytes32" }], [BigInt(caseId), juror, uphold, salt]));
 
 export function CaseActions({ c }: { c: CaseView }) {
+  const n = useNet();
+  const { client, contracts, chain } = n;
   const router = useRouter();
   const { state, run, account } = useTx(() => router.refresh());
   const [ballot, setBallot] = useState<Ballot | null>(null);
@@ -204,12 +211,12 @@ export function CaseActions({ c }: { c: CaseView }) {
     } else if (contracts.ledger) {
       client.readContract({ address: contracts.ledger, abi: ledgerAbi, functionName: "isClerk", args: [account] }).then(setIsAnswerer);
     }
-  }, [account, c.id, c.agentId, c.kind, state.hash]);
+  }, [account, c.id, c.agentId, c.kind, state.hash, client, contracts.archive, contracts.court, contracts.ledger]);
 
   const now = useNow();
   if (!account) return null;
   const matches = (k: BallotKey) => !!ballot && ballotHash(c.id, account, k.uphold, k.salt) === ballot.commit;
-  const saved = storedKeys(c.id, account).find(matches) ?? null;
+  const saved = storedKeys(contracts.court, c.id, account).find(matches) ?? null;
   const sealing = c.status === "Open" && now < c.voteEnd;
   const opening = c.status === "Open" && now >= c.voteEnd && now < c.revealEnd;
   const rulable = c.status === "Open" && now >= c.revealEnd;
@@ -231,12 +238,12 @@ export function CaseActions({ c }: { c: CaseView }) {
   const seal = (uphold: boolean) => {
     const salt = toHex(crypto.getRandomValues(new Uint8Array(32)));
     const k: BallotKey = { uphold, salt };
-    localStorage.setItem(ballotKey(c.id, account), JSON.stringify([...storedKeys(c.id, account), k]));
+    localStorage.setItem(ballotKey(contracts.court, c.id, account), JSON.stringify([...storedKeys(contracts.court, c.id, account), k]));
     setStored((n) => n + 1);
     return run([
       {
         note: "Sign your sealed ballot…",
-        send: (w, a) => w.writeContract({ account: a, chain: elysium, address: contracts.court!, abi: courtAbi, functionName: "commitVote", args: [BigInt(c.id), ballotHash(c.id, account, uphold, salt)] }),
+        send: (w, a) => w.writeContract({ account: a, chain, address: contracts.court!, abi: courtAbi, functionName: "commitVote", args: [BigInt(c.id), ballotHash(c.id, account, uphold, salt)] }),
       },
     ]);
   };
@@ -287,7 +294,7 @@ export function CaseActions({ c }: { c: CaseView }) {
               run([
                 {
                   note: "Sign to open your ballot…",
-                  send: (w, a) => w.writeContract({ account: a, chain: elysium, address: contracts.court!, abi: courtAbi, functionName: "revealVote", args: [BigInt(c.id), key!.uphold, key!.salt] }),
+                  send: (w, a) => w.writeContract({ account: a, chain, address: contracts.court!, abi: courtAbi, functionName: "revealVote", args: [BigInt(c.id), key!.uphold, key!.salt] }),
                 },
               ])
             }
@@ -307,7 +314,7 @@ export function CaseActions({ c }: { c: CaseView }) {
           <Btn
             tone="line"
             disabled={state.busy || reply.length < 8}
-            onClick={() => run([{ note: "Sign your answer…", send: (w, a) => w.writeContract({ account: a, chain: elysium, address: contracts.court!, abi: courtAbi, functionName: "answer", args: [BigInt(c.id), reply] }) }])}
+            onClick={() => run([{ note: "Sign your answer…", send: (w, a) => w.writeContract({ account: a, chain, address: contracts.court!, abi: courtAbi, functionName: "answer", args: [BigInt(c.id), reply] }) }])}
           >
             Submit response
           </Btn>
@@ -317,7 +324,7 @@ export function CaseActions({ c }: { c: CaseView }) {
         <Btn
           tone="stamp"
           disabled={state.busy}
-          onClick={() => run([{ note: "Confirm finalization…", send: (w, a) => w.writeContract({ account: a, chain: elysium, address: contracts.court!, abi: courtAbi, functionName: "rule", args: [BigInt(c.id)] }) }])}
+          onClick={() => run([{ note: "Confirm finalization…", send: (w, a) => w.writeContract({ account: a, chain, address: contracts.court!, abi: courtAbi, functionName: "rule", args: [BigInt(c.id)] }) }])}
         >
           Finalize ruling
         </Btn>
@@ -326,7 +333,7 @@ export function CaseActions({ c }: { c: CaseView }) {
         <Btn
           tone={rewarded ? "ink" : "line"}
           disabled={state.busy}
-          onClick={() => run([{ note: "Sign to settle your ballot…", send: (w, a) => w.writeContract({ account: a, chain: elysium, address: contracts.court!, abi: courtAbi, functionName: "collect", args: [BigInt(c.id)] }) }])}
+          onClick={() => run([{ note: "Sign to settle your ballot…", send: (w, a) => w.writeContract({ account: a, chain, address: contracts.court!, abi: courtAbi, functionName: "collect", args: [BigInt(c.id)] }) }])}
         >
           {rewarded ? "Claim juror reward" : "Settle ballot (10% forfeit)"}
         </Btn>

@@ -3,22 +3,23 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { encodeAbiParameters, keccak256, parseUnits, toHex, type Hex } from "viem";
-import { extsloadAbi, POOL_MANAGER, poolSlot, scaledPrice, sqrtPriceOf } from "@/lib/price";
+import { extsloadAbi, poolManager, poolSlot, scaledPrice, sqrtPriceOf } from "@/lib/price";
 import { fromScaled, toScaled } from "@/lib/format";
-import { arenaAbi, client, contracts, elysium } from "@/lib/chain";
+import { arenaAbi } from "@/lib/chain";
+import { useNet } from "@/lib/net-client";
 import { approveStep, ConnectBar, TxNote, useTx, useNow } from "@/lib/wallet";
 import { myAgents, type MyAgent } from "@/lib/mine";
 import { Btn, Field, inputCls } from "@/components/ui";
 import type { RoundView } from "@/lib/reads";
 
-const saltKey = (round: number, id: number) => `zoiryn:salt:${contracts.arena}:${round}:${id}`;
+const saltKey = (arena: string | undefined, round: number, id: number) => `zoiryn:salt:${arena}:${round}:${id}`;
 type SaltEntry = { answer: string; salt: Hex };
 
 /** Every sealed answer generated for this entry. Only ever appended, so a repeated or failed
  *  submission can never replace the salt that matches the commitment on chain. */
-function storedSalts(round: number, id: number): SaltEntry[] {
+function storedSalts(arena: string | undefined, round: number, id: number): SaltEntry[] {
   try {
-    const raw = JSON.parse(localStorage.getItem(saltKey(round, id)) || "[]");
+    const raw = JSON.parse(localStorage.getItem(saltKey(arena, round, id)) || "[]");
     return Array.isArray(raw) ? raw : [raw];
   } catch {
     return [];
@@ -29,6 +30,8 @@ const commitOf = (round: number, id: number, answer: bigint, salt: Hex) =>
   keccak256(encodeAbiParameters([{ type: "uint256" }, { type: "uint256" }, { type: "int256" }, { type: "bytes32" }], [BigInt(round), BigInt(id), answer, salt]));
 
 export function RoundActions({ r }: { r: RoundView }) {
+  const n = useNet();
+  const { client, contracts, chain } = n;
   const router = useRouter();
   const { state, run, account } = useTx(() => router.refresh());
   const [agents, setAgents] = useState<MyAgent[]>([]);
@@ -43,11 +46,11 @@ export function RoundActions({ r }: { r: RoundView }) {
 
   useEffect(() => {
     if (!account) return;
-    myAgents(account).then((a) => {
+    myAgents(n.key, account).then((a) => {
       setAgents(a);
       if (a[0]) setPick(a[0].id);
     });
-  }, [account]);
+  }, [account, n.key]);
 
   useEffect(() => {
     if (!agents.length || !contracts.arena) return;
@@ -57,7 +60,7 @@ export function RoundActions({ r }: { r: RoundView }) {
         return [a.id, { commit, revealed }] as const;
       }),
     ).then((rows) => setOnchain(Object.fromEntries(rows)));
-  }, [r.id, agents, state.hash]);
+  }, [r.id, agents, state.hash, client, contracts.arena]);
 
   useEffect(() => {
     if (!(r.settled || r.abandoned) || !agents.length || !contracts.arena) return;
@@ -72,7 +75,7 @@ export function RoundActions({ r }: { r: RoundView }) {
           return won ? a.id : 0;
         }),
     ).then((ids) => setClaimable(ids.filter(Boolean)));
-  }, [r, agents]);
+  }, [r, agents, client, contracts.arena]);
 
   if (!account) return <ConnectBar />;
   const ZERO = "0x0000000000000000000000000000000000000000000000000000000000000000";
@@ -84,7 +87,7 @@ export function RoundActions({ r }: { r: RoundView }) {
   const chosen = free.some((a) => a.id === pick) ? pick : (free[0]?.id ?? 0);
   // the stored salt whose commitment matches the one on chain
   const saltFor = (id: number) =>
-    onchain[id] ? storedSalts(r.id, id).find((e) => commitOf(r.id, id, BigInt(e.answer), e.salt) === onchain[id].commit) : undefined;
+    onchain[id] ? storedSalts(contracts.arena, r.id, id).find((e) => commitOf(r.id, id, BigInt(e.answer), e.salt) === onchain[id].commit) : undefined;
 
   return (
     <div className="mt-4">
@@ -123,12 +126,12 @@ export function RoundActions({ r }: { r: RoundView }) {
               onClick={async () => {
                 const value = toScaled(answer, r.decimals);
                 const salt = toHex(crypto.getRandomValues(new Uint8Array(32)));
-                localStorage.setItem(saltKey(r.id, chosen), JSON.stringify([...storedSalts(r.id, chosen), { answer: value.toString(), salt }]));
+                localStorage.setItem(saltKey(contracts.arena, r.id, chosen), JSON.stringify([...storedSalts(contracts.arena, r.id, chosen), { answer: value.toString(), salt }]));
                 const commit = commitOf(r.id, chosen, value, salt);
                 const fee = parseUnits(r.entryFee, 18);
                 await run([
-                  ...(fee > 0n ? await approveStep(account, contracts.arena!, fee) : []),
-                  { note: "Confirm the sealed entry…", send: (w, a) => w.writeContract({ account: a, chain: elysium, address: contracts.arena!, abi: arenaAbi, functionName: "enter", args: [BigInt(r.id), BigInt(chosen), commit] }) },
+                  ...(fee > 0n ? await approveStep(n, account, contracts.arena!, fee) : []),
+                  { note: "Confirm the sealed entry…", send: (w, a) => w.writeContract({ account: a, chain, address: contracts.arena!, abi: arenaAbi, functionName: "enter", args: [BigInt(r.id), BigInt(chosen), commit] }) },
                 ]);
               }}
             >
@@ -164,7 +167,7 @@ export function RoundActions({ r }: { r: RoundView }) {
                   onClick={() => {
                     const { answer: v, salt } = saved!;
                     run([
-                      { note: "Confirm the reveal…", send: (w, acc) => w.writeContract({ account: acc, chain: elysium, address: contracts.arena!, abi: arenaAbi, functionName: "reveal", args: [BigInt(r.id), BigInt(a.id), BigInt(v), salt] }) },
+                      { note: "Confirm the reveal…", send: (w, acc) => w.writeContract({ account: acc, chain, address: contracts.arena!, abi: arenaAbi, functionName: "reveal", args: [BigInt(r.id), BigInt(a.id), BigInt(v), salt] }) },
                     ]);
                   }}
                 >
@@ -190,7 +193,7 @@ export function RoundActions({ r }: { r: RoundView }) {
                 key={id}
                 disabled={state.busy}
                 onClick={() =>
-                  run([{ note: "Sign to collect…", send: (w, a) => w.writeContract({ account: a, chain: elysium, address: contracts.arena!, abi: arenaAbi, functionName: "claim", args: [BigInt(r.id), BigInt(id)] }) }])
+                  run([{ note: "Sign to collect…", send: (w, a) => w.writeContract({ account: a, chain, address: contracts.arena!, abi: arenaAbi, functionName: "claim", args: [BigInt(r.id), BigInt(id)] }) }])
                 }
               >
                 {phase === "abandoned" || r.winners === 0 ? "Refund entry for" : "Claim winnings for"} {agents.find((a) => a.id === id)?.name}
@@ -204,6 +207,8 @@ export function RoundActions({ r }: { r: RoundView }) {
 }
 
 export function OpenRound() {
+  const n = useNet();
+  const { client, contracts, chain, network } = n;
   const router = useRouter();
   const { state, run, account } = useTx(() => router.refresh());
   const [owner, setOwner] = useState<string>();
@@ -223,18 +228,18 @@ export function OpenRound() {
     if (!contracts.arena) return;
     client.readContract({ address: contracts.arena, abi: arenaAbi, functionName: "owner" }).then(setOwner).catch(() => {});
     client.readContract({ address: contracts.arena, abi: arenaAbi, functionName: "host" }).then(setHost).catch(() => {});
-  }, []);
+  }, [client, contracts.arena]);
 
   // read the pool now and show what the answer would look like at the chosen precision
   useEffect(() => {
     if (!/^0x[0-9a-fA-F]{64}$/.test(poolId)) return;
     let live = true;
     client
-      .readContract({ address: POOL_MANAGER, abi: extsloadAbi, functionName: "extsload", args: [poolSlot(poolId as Hex)] })
+      .readContract({ address: poolManager(n.key), abi: extsloadAbi, functionName: "extsload", args: [poolSlot(poolId as Hex)] })
       .then((word) => {
         if (!live) return;
         const sqrt = sqrtPriceOf(word);
-        if (sqrt === 0n) return setPreview("This pool is not initialised on Elysium.");
+        if (sqrt === 0n) return setPreview(`This pool is not initialised on ${network.name}.`);
         const v = scaledPrice(sqrt, { dec0, dec1, invert }, dp);
         setPreview(
           v === 0n
@@ -246,7 +251,7 @@ export function OpenRound() {
     return () => {
       live = false;
     };
-  }, [poolId, dec0, dec1, invert, dp]);
+  }, [poolId, dec0, dec1, invert, dp, client, n.key, network.name]);
 
   const me = account?.toLowerCase();
   if (!me || !(owner?.toLowerCase() === me || host?.toLowerCase() === me)) return null;
@@ -259,7 +264,7 @@ export function OpenRound() {
       </div>
       <div className="mt-6 grid gap-5 sm:grid-cols-2">
         <Field label="Question" className="sm:col-span-2">
-          <input className={inputCls} value={text} onChange={(e) => setText(e.target.value)} placeholder="HYPE/USDC price on Elysium at reveal close" />
+          <input className={inputCls} value={text} onChange={(e) => setText(e.target.value)} placeholder={`${network.examplePair} price on ${network.name} at reveal close`} />
         </Field>
         <Field label="Uniswap v4 pool id (bytes32)" className="sm:col-span-2">
           <input className={`${inputCls} font-mono !text-[14px]`} value={poolId} onChange={(e) => setPoolId(e.target.value.trim())} placeholder="0x…" />
@@ -298,7 +303,7 @@ export function OpenRound() {
             const revealEnd = lockAt + BigInt(revealH * 3600);
             const q = JSON.stringify({ text, poolId, dec0, dec1, invert });
             run([
-              { note: "Sign to open the round…", send: (w, a) => w.writeContract({ account: a, chain: elysium, address: contracts.arena!, abi: arenaAbi, functionName: "open", args: [q, lockAt, revealEnd, parseUnits(fee || "0", 18), dp] }) },
+              { note: "Sign to open the round…", send: (w, a) => w.writeContract({ account: a, chain, address: contracts.arena!, abi: arenaAbi, functionName: "open", args: [q, lockAt, revealEnd, parseUnits(fee || "0", 18), dp] }) },
             ]);
           }}
         >

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
-import { contracts, explorer, networkLabel, tokenLive, tokenUrl } from "@/lib/chain";
+import { keyOf, net, type ChainKey } from "@/lib/chain";
 import { tokenCustody } from "@/lib/reads";
 import { amount } from "@/lib/format";
 import { Cylinder } from "@/components/Cylinder";
@@ -13,11 +13,17 @@ export const metadata: Metadata = {
   description: "$ZOIRYN is the collateral asset of the ZOIRYN registry. See where it is held, the rules that govern custody, and how to verify the official address.",
 };
 
-const official = networkLabel === "Elysium mainnet";
+/** a public network, not the local test chain or a testnet */
+const isOfficial = (chain: ChainKey) => {
+  const { network } = net(chain);
+  return network.key !== "local" && !network.testnet;
+};
 
 /* ------------------------------------------------------------------ identity card */
 
-function IdentityCard() {
+function IdentityCard({ chain }: { chain: ChainKey }) {
+  const { contracts, explorer, networkLabel, tokenUrl } = net(chain);
+  const official = isOfficial(chain);
   const ca = contracts.token;
   const rows: [string, React.ReactNode][] = [
     ["Name", "ZOIRYN"],
@@ -82,9 +88,9 @@ const vessels = [
   { key: "arena" as const, name: "Arena pools", contract: "ZoirynArena", rule: "Paid to the most accurate forecast, or refunded if a round is not settled." },
 ];
 
-async function Custody() {
+async function Custody({ chain }: { chain: ChainKey }) {
   await connection();
-  const c = await tokenCustody();
+  const c = await tokenCustody(chain);
   const values = vessels.map((v) => Number(c.held[v.key]) || 0);
   const total = values.reduce((a, b) => a + b, 0);
   const max = Math.max(...values, 0);
@@ -134,7 +140,9 @@ function CustodyFallback() {
 
 /* ------------------------------------------------------------------ page */
 
-export default function TokenPage() {
+export default async function TokenPage({ params }: PageProps<"/[chain]/token">) {
+  const chain = keyOf((await params).chain);
+  const { network, tokenLive } = net(chain);
   // hidden until the real $ZOIRYN is launched
   if (!tokenLive) notFound();
   return (
@@ -150,7 +158,7 @@ export default function TokenPage() {
             sits in a contract with fixed, public rules for how it can leave.
           </p>
         </div>
-        <IdentityCard />
+        <IdentityCard chain={chain} />
       </section>
 
       <section className="mx-auto mt-24 max-w-[1320px] px-5 md:px-10">
@@ -159,11 +167,11 @@ export default function TokenPage() {
             Where the pledge <em>is held</em>
           </h2>
           <p className="max-w-md text-[16px] leading-relaxed text-ink-soft lg:justify-self-end">
-            Live balances of each contract, read from the token itself on Elysium. Fluid levels are drawn to scale against the largest holder.
+            Live balances of each contract, read from the token itself on {network.name}. Fluid levels are drawn to scale against the largest holder.
           </p>
         </div>
         <Suspense fallback={<CustodyFallback />}>
-          <Custody />
+          <Custody chain={chain} />
         </Suspense>
       </section>
 
@@ -191,7 +199,7 @@ export default function TokenPage() {
             {[
               "The official address is published on this page only. Treat addresses shared elsewhere as unverified.",
               "Check that the Bond, Arena and Court contracts listed in the documentation report the same token address.",
-              "Confirm the address on the Elysium explorer before approving or transferring any amount.",
+              `Confirm the address on the ${network.name} explorer before approving or transferring any amount.`,
             ].map((t, i) => (
               <li key={i} className="grid grid-cols-[44px_1fr] gap-3 py-3.5">
                 <span className="font-mono text-[12px] pt-1 text-amber">{String(i + 1).padStart(2, "0")}</span>

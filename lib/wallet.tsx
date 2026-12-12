@@ -2,7 +2,8 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createWalletClient, custom, maxUint256, type Address, type EIP1193Provider, type Hash, type WalletClient } from "viem";
-import { client, contracts, elysium, erc20Abi, explorer } from "./chain";
+import { erc20Abi, type Net } from "./chain";
+import { useNet } from "./net-client";
 import { chainChanged } from "@/app/actions";
 
 declare global {
@@ -55,17 +56,17 @@ type WcProvider = EIP1193Provider & {
 };
 
 /** WalletConnect for phone wallets, loaded only when someone asks for it. */
-async function walletConnectProvider(): Promise<WcProvider> {
+async function walletConnectProvider({ chain, network }: Net): Promise<WcProvider> {
   const { EthereumProvider } = await import("@walletconnect/ethereum-provider");
-  const rpc = elysium.rpcUrls.default.http[0];
+  const rpc = chain.rpcUrls.default.http[0];
   return (await EthereumProvider.init({
     projectId: WC_PROJECT,
-    chains: [elysium.id],
+    chains: [chain.id],
     showQrModal: true,
-    rpcMap: { [elysium.id]: rpc },
+    rpcMap: { [chain.id]: rpc },
     metadata: {
       name: "ZOIRYN",
-      description: "An archive of living agents on Elysium",
+      description: `An archive of living agents on ${network.name}`,
       url: typeof window !== "undefined" ? window.location.origin : "https://zoiryn.com",
       icons: [typeof window !== "undefined" ? `${window.location.origin}/icon.svg` : ""],
     },
@@ -79,14 +80,16 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
   const [canBrowser, setCanBrowser] = useState(false);
   const walletRef = useRef<WalletClient | undefined>(undefined);
   const wcRef = useRef<WcProvider | undefined>(undefined);
+  const n = useNet();
+  const { chain } = n;
 
   // wallets may inject late, so look again whenever we need one
   const getWallet = useCallback(() => {
     if (!walletRef.current && typeof window !== "undefined" && window.ethereum) {
-      walletRef.current = createWalletClient({ chain: elysium, transport: custom(window.ethereum) });
+      walletRef.current = createWalletClient({ chain, transport: custom(window.ethereum) });
     }
     return walletRef.current;
-  }, []);
+  }, [chain]);
 
   useEffect(() => {
     const id = requestAnimationFrame(() => setCanBrowser(Boolean(window.ethereum)));
@@ -124,7 +127,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         }
         if (pick === "walletconnect") {
           if (!WC_PROJECT) throw new Error("WalletConnect is not configured yet.");
-          const p = wcRef.current ?? (wcRef.current = await walletConnectProvider());
+          const p = wcRef.current ?? (wcRef.current = await walletConnectProvider(n));
           if (!p.session) await p.connect();
           p.on("accountsChanged", (a) => setAccount((a as Address[])[0]));
           p.on("disconnect", () => {
@@ -132,7 +135,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
             setVia(undefined);
             walletRef.current = undefined;
           });
-          walletRef.current = createWalletClient({ chain: elysium, transport: custom(p) });
+          walletRef.current = createWalletClient({ chain, transport: custom(p) });
           setAccount(p.accounts[0] as Address);
           setVia("walletconnect");
           return;
@@ -145,7 +148,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         setError(msg);
       }
     },
-    [getWallet],
+    [getWallet, chain, n],
   );
 
   const disconnect = useCallback(async () => {
@@ -164,11 +167,11 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
 
 export const useWallet = () => useContext(WalletCtx);
 
-async function onElysium(wallet: WalletClient) {
+async function onNetwork(wallet: WalletClient, { chain }: Net) {
   try {
-    await wallet.switchChain({ id: elysium.id });
+    await wallet.switchChain({ id: chain.id });
   } catch {
-    await wallet.addChain({ chain: elysium });
+    await wallet.addChain({ chain });
   }
 }
 
@@ -178,6 +181,7 @@ export type TxState = { busy: boolean; note?: string; error?: string; hash?: Has
 export function useTx(onDone?: () => void) {
   const { account, getWallet, connect } = useWallet();
   const [state, setState] = useState<TxState>({ busy: false });
+  const n = useNet();
 
   const run = useCallback(
     async (steps: { note: string; send: (w: WalletClient, a: Address) => Promise<Hash> }[]) => {
@@ -187,17 +191,17 @@ export function useTx(onDone?: () => void) {
         return;
       }
       try {
-        await onElysium(wallet);
+        await onNetwork(wallet, n);
         let hash: Hash | undefined;
         for (const s of steps) {
           setState({ busy: true, note: s.note });
           hash = await s.send(wallet, account);
-          setState({ busy: true, note: "Waiting for Elysium…", hash });
-          const r = await client.waitForTransactionReceipt({ hash });
+          setState({ busy: true, note: `Waiting for ${n.network.name}…`, hash });
+          const r = await n.client.waitForTransactionReceipt({ hash });
           if (r.status !== "success") throw new Error("The transaction reverted.");
         }
         // refresh the server's cached reads before the page re-renders
-        if (hash) await chainChanged(hash).catch(() => {});
+        if (hash) await chainChanged(n.key, hash).catch(() => {});
         setState({ busy: false, note: "Done.", hash });
         onDone?.();
       } catch (e) {
@@ -205,14 +209,14 @@ export function useTx(onDone?: () => void) {
         setState({ busy: false, error: msg });
       }
     },
-    [getWallet, account, connect, onDone],
+    [getWallet, account, connect, onDone, n],
   );
 
   return { state, run, account };
 }
 
 /** Approve the token for a spender if the allowance is short. Returns a step or nothing. */
-export async function approveStep(owner: Address, spender: Address, amount: bigint) {
+export async function approveStep({ chain, client, contracts }: Net, owner: Address, spender: Address, amount: bigint) {
   if (!contracts.token) throw new Error("The collateral token is not live yet.");
   const allowance = await client.readContract({ address: contracts.token, abi: erc20Abi, functionName: "allowance", args: [owner, spender] });
   if (allowance >= amount) return [];
@@ -220,12 +224,13 @@ export async function approveStep(owner: Address, spender: Address, amount: bigi
     {
       note: "Approve the token in your wallet…",
       send: (w: WalletClient, a: Address) =>
-        w.writeContract({ account: a, chain: elysium, address: contracts.token!, abi: erc20Abi, functionName: "approve", args: [spender, maxUint256] }),
+        w.writeContract({ account: a, chain, address: contracts.token!, abi: erc20Abi, functionName: "approve", args: [spender, maxUint256] }),
     },
   ];
 }
 
 export function TxNote({ state }: { state: TxState }) {
+  const { explorer } = useNet();
   if (state.error) return <p className="mt-3 font-mono text-[12px] text-seal">{state.error}</p>;
   if (!state.note) return null;
   if (!state.busy && state.hash) {

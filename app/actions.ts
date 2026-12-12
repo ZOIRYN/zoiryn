@@ -2,12 +2,11 @@
 
 import { updateTag } from "next/cache";
 import type { Hash } from "viem";
-import { client, contracts, vaultAbi } from "@/lib/chain";
-
-const ours = new Set(Object.values(contracts).filter(Boolean).map((a) => (a as string).toLowerCase()));
+import { isChainKey, net, vaultAbi, type ChainKey } from "@/lib/chain";
 
 /** A mandate vault is a clone that points back at the archive. */
-async function isVault(addr: `0x${string}`): Promise<boolean> {
+async function isVault(key: ChainKey, addr: `0x${string}`): Promise<boolean> {
+  const { client, contracts } = net(key);
   if (!contracts.archive) return false;
   try {
     const a = await client.readContract({ address: addr, abi: vaultAbi, functionName: "archive" });
@@ -23,12 +22,14 @@ async function isVault(addr: `0x${string}`): Promise<boolean> {
  * to one of ZOIRYN's contracts, a mandate vault or the token refreshes the cache, so the endpoint
  * cannot be used to force constant re-reads.
  */
-export async function chainChanged(hash: Hash): Promise<void> {
-  if (!/^0x[0-9a-fA-F]{64}$/.test(hash)) return;
+export async function chainChanged(key: ChainKey, hash: Hash): Promise<void> {
+  if (!isChainKey(key) || !/^0x[0-9a-fA-F]{64}$/.test(hash)) return;
+  const { client, contracts } = net(key);
+  const ours = new Set(Object.values(contracts).filter(Boolean).map((a) => (a as string).toLowerCase()));
   try {
     const [r, head] = await Promise.all([client.getTransactionReceipt({ hash }), client.getBlockNumber({ cacheTime: 0 })]);
     if (r.status !== "success" || !r.to) return;
-    if (!ours.has(r.to.toLowerCase()) && !(await isVault(r.to))) return;
+    if (!ours.has(r.to.toLowerCase()) && !(await isVault(key, r.to))) return;
     if (head - r.blockNumber > 100n) return;
     updateTag("chain");
   } catch {}

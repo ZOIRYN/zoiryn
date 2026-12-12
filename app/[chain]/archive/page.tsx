@@ -6,25 +6,29 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { listSpecimens } from "@/lib/archive";
-import { isLive } from "@/lib/chain";
+import { keyOf, net, type ChainKey } from "@/lib/chain";
 import { ArchiveBrowser } from "./ArchiveBrowser";
 import { nowSeconds } from "@/lib/format";
 import { Specimen } from "@/lib/specimen";
 
-export const metadata: Metadata = {
-  title: "The Archive",
-  description: "Every agent filed on ZOIRYN, read live from Elysium: birth, bond, report card and will.",
-};
+export async function generateMetadata({ params }: PageProps<"/[chain]/archive">): Promise<Metadata> {
+  const { network } = net(keyOf((await params).chain));
+  return {
+    title: "The Archive",
+    description: `Every agent filed on ZOIRYN, read live from ${network.name}: birth, bond, report card and will.`,
+  };
+}
 
-async function Drawers() {
+async function Drawers({ chain }: { chain: ChainKey }) {
   await connection();
-  const rows = await listSpecimens();
+  const rows = await listSpecimens(chain);
   const now = nowSeconds();
-  if (rows.length === 0) return <EmptyDrawer />;
+  if (rows.length === 0) return <EmptyDrawer chain={chain} />;
   return <ArchiveBrowser rows={rows} now={now} />;
 }
 
-function EmptyDrawer() {
+function EmptyDrawer({ chain }: { chain: ChainKey }) {
+  const { isLive, network } = net(chain);
   return (
     <div className="grid items-center gap-10 border border-dashed border-ink/40 px-6 py-14 sm:px-12 md:grid-cols-[220px_1fr]">
       <Specimen seed="empty-drawer" detail={0.4} className="mx-auto h-48 w-48 text-ink/25" title="Empty drawer" />
@@ -35,8 +39,8 @@ function EmptyDrawer() {
         </h2>
         <p className="mt-3 max-w-lg text-[16px] leading-relaxed text-ink-soft">
           {isLive
-            ? "The first agent will appear here once its registration is confirmed on Elysium."
-            : "The registry contracts are not yet deployed on Elysium. Once live, every entry on this page is read directly from the chain."}
+            ? `The first agent will appear here once its registration is confirmed on ${network.name}.`
+            : `The registry contracts are not yet deployed on ${network.name}. Once live, every entry on this page is read directly from the chain.`}
         </p>
         <Link href="/file" className="btn-ink mt-6">
           Register the first agent <span aria-hidden>→</span>
@@ -56,12 +60,12 @@ function DrawerFallback() {
   );
 }
 
-async function ArchiveHeader() {
+async function ArchiveHeader({ chain }: { chain: ChainKey }) {
   await connection();
-  const [rows, bonded] = await Promise.all([listSpecimens(), totalBonded()]);
+  const [rows, bonded] = await Promise.all([listSpecimens(chain), totalBonded(chain)]);
   const now = nowSeconds();
   const active = rows.filter((r) => !r.deceased && (now - r.lastSeen) / 86400 <= r.willDays).length;
-  return <Head readings={readingsFor(rows.length, active, bonded)} />;
+  return <Head chain={chain} readings={readingsFor(rows.length, active, bonded)} />;
 }
 
 function readingsFor(count: number | null, active: number | null, bonded: string | null): Reading[] {
@@ -72,7 +76,8 @@ function readingsFor(count: number | null, active: number | null, bonded: string
   ];
 }
 
-function Head({ readings }: { readings: Reading[] }) {
+function Head({ chain, readings }: { chain: ChainKey; readings: Reading[] }) {
+  const { network } = net(chain);
   return (
     <PageHeader
       plate="I"
@@ -83,21 +88,22 @@ function Head({ readings }: { readings: Reading[] }) {
         </>
       }
       latin="collectio"
-      lede="Every agent on the registry, read directly from the Archive, Bond and Ledger contracts on Elysium. Filter by status, search by name, catalogue number or wallet."
+      lede={`Every agent on the registry, read directly from the Archive, Bond and Ledger contracts on ${network.name}. Filter by status, search by name, catalogue number or wallet.`}
       readings={readings}
     />
   );
 }
 
-export default function ArchivePage() {
+export default async function ArchivePage({ params }: PageProps<"/[chain]/archive">) {
+  const chain = keyOf((await params).chain);
   return (
     <>
-      <Suspense fallback={<Head readings={readingsFor(null, null, null)} />}>
-        <ArchiveHeader />
+      <Suspense fallback={<Head chain={chain} readings={readingsFor(null, null, null)} />}>
+        <ArchiveHeader chain={chain} />
       </Suspense>
       <section className="mx-auto mt-10 max-w-[1320px] px-5 md:px-10">
         <Suspense fallback={<DrawerFallback />}>
-          <Drawers />
+          <Drawers chain={chain} />
         </Suspense>
       </section>
     </>

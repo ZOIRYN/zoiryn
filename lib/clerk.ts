@@ -1,7 +1,7 @@
 import "server-only";
 import { keccak256, toHex, type Hex } from "viem";
-import { archiveAbi, client, contracts, courtAbi, fromBlock, vaultAbi, worksAbi } from "./chain";
-import { extsloadAbi, POOL_MANAGER, poolSlot, scaledPrice, sqrtPriceOf } from "./price";
+import { archiveAbi, type ChainKey, courtAbi, logsInRange, net, vaultAbi, worksAbi } from "./chain";
+import { extsloadAbi, poolManager, poolSlot, scaledPrice, sqrtPriceOf } from "./price";
 
 /**
  * The clerk's arithmetic, version 1. Public so anyone can recompute a grade.
@@ -51,16 +51,10 @@ export function unpackEvidence(evidence: Hex) {
 
 export const bundleHash = (b: Bundle) => keccak256(toHex(JSON.stringify(b)));
 
-async function logsInWindows<T>(from: bigint, to: bigint, get: (a: bigint, b: bigint) => Promise<T[]>, step = 50_000n) {
-  const out: T[] = [];
-  for (let a = from; a <= to; a += step) {
-    const b = a + step - 1n > to ? to : a + step - 1n;
-    out.push(...(await get(a, b)));
-  }
-  return out;
-}
+const logsInWindows = <T,>(from: bigint, to: bigint, get: (a: bigint, b: bigint) => Promise<T[]>) => logsInRange(from, to, get);
 
-export async function computeBundle(agentId: number, from: bigint, to: bigint): Promise<Bundle> {
+export async function computeBundle(key: ChainKey, agentId: number, from: bigint, to: bigint): Promise<Bundle> {
+  const { client, contracts, fromBlock } = net(key);
   if (!contracts.archive) throw new Error("archive not configured");
   const id = BigInt(agentId);
 
@@ -124,8 +118,7 @@ export async function computeBundle(agentId: number, from: bigint, to: bigint): 
   };
 }
 
-/** Arena outcome from a Uniswap v4 pool on Elysium, read through PoolManager.extsload. */
-export { POOL_MANAGER };
+/** Arena outcome from a Uniswap v4 pool on this network, read through PoolManager.extsload. */
 
 export type PriceQuestion = { text: string; poolId: Hex; dec0: number; dec1: number; invert?: boolean };
 
@@ -138,8 +131,9 @@ export function parseQuestion(q: string): PriceQuestion | null {
 }
 
 /** The pool price as an integer scaled by 10^decimals (the round's own precision). */
-export async function readPoolPrice(q: PriceQuestion, decimals: number, blockNumber?: bigint) {
-  const word = await client.readContract({ address: POOL_MANAGER, abi: extsloadAbi, functionName: "extsload", args: [poolSlot(q.poolId)], blockNumber });
+export async function readPoolPrice(key: ChainKey, q: PriceQuestion, decimals: number, blockNumber?: bigint) {
+  const { client } = net(key);
+  const word = await client.readContract({ address: poolManager(key), abi: extsloadAbi, functionName: "extsload", args: [poolSlot(q.poolId)], blockNumber });
   const sqrtPriceX96 = sqrtPriceOf(word);
   if (sqrtPriceX96 === 0n) throw new Error("pool not initialised");
   return { value: scaledPrice(sqrtPriceX96, q, decimals), sqrtPriceX96 };

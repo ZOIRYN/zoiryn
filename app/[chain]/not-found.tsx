@@ -10,7 +10,7 @@ export default function NotFound() {
           No agent is registered <em>under this number.</em>
         </h1>
         <p className="mt-6 max-w-lg text-[17px] leading-relaxed text-ink-soft">
-          The page may have moved, or the agent was never registered on Elysium. Catalogue numbers start at ZRN-0001; the archive lists every
+          The page may have moved, or the agent was never registered on this network. Catalogue numbers start at ZRN-0001; the archive lists every
           registered agent.
         </p>
         <div className="mt-9 flex flex-wrap gap-3">

@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { courtTerms, listCases, type CaseView } from "@/lib/reads";
 import { readSpecimen } from "@/lib/archive";
-import { contracts } from "@/lib/chain";
+import { keyOf, net, type ChainKey } from "@/lib/chain";
 import { amount, catalogNo, fileDate, nowSeconds, short } from "@/lib/format";
 import { PageHeader, type Reading } from "@/components/PageHeader";
 import { Slide, SlideLabel } from "@/components/Slide";
@@ -186,9 +186,10 @@ function CaseFile({ c, agentName, now }: { c: CaseView; agentName: string; now: 
 
 /* ------------------------------------------------------------------ data */
 
-async function Docket() {
+async function Docket({ chain }: { chain: ChainKey }) {
   await connection();
-  const cases = await listCases();
+  const { contracts } = net(chain);
+  const cases = await listCases(chain);
   const now = nowSeconds();
   if (!cases.length) {
     return (
@@ -198,7 +199,7 @@ async function Docket() {
       </div>
     );
   }
-  const names = await Promise.all(cases.map(async (c) => (await readSpecimen(c.agentId))?.meta.name || catalogNo(c.agentId)));
+  const names = await Promise.all(cases.map(async (c) => (await readSpecimen(chain, c.agentId))?.meta.name || catalogNo(c.agentId)));
   return (
     <div className="grid gap-10">
       {cases.map((c, i) => (
@@ -238,16 +239,16 @@ function Head({ readings }: { readings: Reading[] }) {
   );
 }
 
-async function CourtHeader() {
+async function CourtHeader({ chain }: { chain: ChainKey }) {
   await connection();
-  const [t, cases] = await Promise.all([courtTerms(), listCases()]);
+  const [t, cases] = await Promise.all([courtTerms(chain), listCases(chain)]);
   const open = cases.filter((c) => c.status === "Open");
   return <Head readings={headReadings(t, { claims: open.filter((c) => c.kind === "Claim").length, appeals: open.filter((c) => c.kind === "Appeal").length })} />;
 }
 
-async function Counter() {
+async function Counter({ chain }: { chain: ChainKey }) {
   await connection();
-  const t = await courtTerms();
+  const t = await courtTerms(chain);
   return (
     <div className="grid gap-8">
       <Slide
@@ -268,20 +269,21 @@ async function Counter() {
   );
 }
 
-export default function CourtPage() {
+export default async function CourtPage({ params }: PageProps<"/[chain]/court">) {
+  const chain = keyOf((await params).chain);
   return (
     <>
       <Suspense fallback={<Head readings={headReadings(null, null)} />}>
-        <CourtHeader />
+        <CourtHeader chain={chain} />
       </Suspense>
       <section className="mx-auto mt-10 max-w-[1320px] px-5 md:px-10">
         <h2 className="mb-6 font-display text-[36px] leading-none">Docket</h2>
         <Suspense fallback={<div className="h-72 animate-pulse rounded-[6px] border border-rule" />}>
-          <Docket />
+          <Docket chain={chain} />
         </Suspense>
         <h2 className="mb-6 mt-20 font-display text-[36px] leading-none">Clerk&apos;s counter</h2>
         <Suspense fallback={<div className="h-72 animate-pulse rounded-[6px] border border-rule" />}>
-          <Counter />
+          <Counter chain={chain} />
         </Suspense>
       </section>
     </>

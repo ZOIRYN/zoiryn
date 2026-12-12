@@ -3,7 +3,8 @@
 import { useMemo, useState } from "react";
 import { isAddress, decodeEventLog, type Address } from "viem";
 import { ConnectBar, useWallet } from "@/lib/wallet";
-import { archiveAbi, client, contracts, elysium, explorer } from "@/lib/chain";
+import { archiveAbi } from "@/lib/chain";
+import { useNet } from "@/lib/net-client";
 import { Specimen, traitsOf } from "@/lib/specimen";
 import { catalogNo, epithet } from "@/lib/format";
 
@@ -12,6 +13,8 @@ type Phase = { kind: "idle" } | { kind: "busy"; note: string } | { kind: "done";
 const field = "w-full border-b border-ink/30 bg-transparent py-2 text-[17px] outline-none transition-colors placeholder:text-ink-faint/80 focus:border-amber";
 
 export function FileForm() {
+  const n = useNet();
+  const { client, contracts, chain, network, explorer } = n;
   const { getWallet, connect, account: account0 } = useWallet();
   const [name, setName] = useState("");
   const [model, setModel] = useState("");
@@ -43,9 +46,9 @@ export function FileForm() {
       }
       const [account] = await wallet.requestAddresses();
       try {
-        await wallet.switchChain({ id: elysium.id });
+        await wallet.switchChain({ id: chain.id });
       } catch {
-        await wallet.addChain({ chain: elysium });
+        await wallet.addChain({ chain });
       }
       const sheet = { name: name.trim(), model: model.trim() || undefined, mandate: mandate.trim() || undefined };
       const uri = "data:application/json," + encodeURIComponent(JSON.stringify(sheet));
@@ -53,13 +56,13 @@ export function FileForm() {
       setPhase({ kind: "busy", note: "Confirm the registration in your wallet…" });
       const hash = await wallet.writeContract({
         account: account as Address,
-        chain: elysium,
+        chain,
         address: contracts.archive,
         abi: archiveAbi,
         functionName: "birth",
         args: [agent as Address, heir as Address, willDays, uri],
       });
-      setPhase({ kind: "busy", note: "Waiting for confirmation on Elysium…" });
+      setPhase({ kind: "busy", note: `Waiting for confirmation on ${network.name}…` });
       const receipt = await client.waitForTransactionReceipt({ hash });
       let id = 0;
       for (const log of receipt.logs) {
@@ -149,10 +152,10 @@ export function FileForm() {
           </button>
           <p className="text-[14px] text-ink-soft">
             {!contracts.archive
-              ? "Registration opens once the contracts are live on Elysium."
+              ? `Registration opens once the contracts are live on ${network.name}.`
               : problems.length
                 ? `Required: ${problems.join(", ")}.`
-                : "Gas is paid in HYPE on Elysium."}
+                : `Gas is paid in ${network.native} on ${network.name}.`}
           </p>
         </div>
 
