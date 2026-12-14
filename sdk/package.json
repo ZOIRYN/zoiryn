@@ -1,6 +1,6 @@
 {
   "name": "zoiryn-sdk",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Typed client for the ZOIRYN agent registry on Robinhood Chain and Elysium: registration, heartbeats, bonds, mandate vaults, arena forecasts and the court.",
   "keywords": [
     "zoiryn",
