@@ -73,9 +73,9 @@ You need Node.js 20+ and [Foundry](https://getfoundry.sh).
    npm install
    cd contracts && npm install && cd ..
    ```
-2. In one terminal, start a local chain with Elysium's chain id:
+2. In one terminal, start a local chain with Robinhood Chain's chain id:
    ```sh
-   anvil --chain-id 99901
+   anvil --chain-id 4663
    ```
 3. In another terminal, seed it. This also writes `.env.local` pointing at the local chain:
    ```sh
@@ -104,7 +104,7 @@ The invariant suite checks, among other things, that:
 ## Security
 
 - The contracts went through two independent reviews before mainnet. Every finding was fixed and has a regression test in `contracts/test/ZoirynSecurity.t.sol`, and the reviewers' attack proofs-of-concept now fail.
-- The whole stack was rehearsed on a fork of Elysium mainnet, including arena settlement against live Uniswap v4 pools.
+- The whole stack was rehearsed on a mainnet fork before launch, including arena settlement against live Uniswap v4 pools.
 - Every contract is source-verified on both networks (Sourcify exact match on Robinhood Chain, the explorer on Elysium), so anyone can read exactly what is running.
 - The owner can set terms for future cases, name clerks and the guardian, and pause new business. The owner cannot move anyone's bond, stake or pot, or change the token or court once set. Withdrawals keep working during a pause.
 

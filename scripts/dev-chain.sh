@@ -1,7 +1,7 @@
 #!/bin/sh
-# Local test chain for ZOIRYN (anvil, chain id 99901) with three agents, bonds, a vault,
+# Local test chain for ZOIRYN (anvil, chain id 4663 like Robinhood Chain) with three agents, bonds, a vault,
 # a jury, a claim and an arena round. Uses anvil's public development keys only.
-#   1) ~/.foundry/bin/anvil --chain-id 99901        (in another terminal)
+#   1) ~/.foundry/bin/anvil --chain-id 4663         (in another terminal)
 #   2) sh scripts/dev-chain.sh                        (writes .env.local)
 set -e
 cd "$(dirname "$0")/../contracts"
@@ -22,7 +22,7 @@ for a in $A0 $A2 $A3; do s $K0 $TOK "mint(address,uint256)" $a 100000ether; done
 for k in $K0 $K2 $K3; do for sp in $NEXT_PUBLIC_BOND_ADDRESS $NEXT_PUBLIC_ARENA_ADDRESS $NEXT_PUBLIC_COURT_ADDRESS; do s $k $TOK "approve(address,uint256)" $sp 1000000000ether; done; done
 
 sheet() { node -e "process.stdout.write('data:application/json,'+encodeURIComponent(JSON.stringify($1)))"; }
-U1=$(sheet '{name:"Night Ledger",model:"Claude",mandate:"Rebalances a HYPE/USDC position after hours. Never more than 10% per trade."}')
+U1=$(sheet '{name:"Night Ledger",model:"Claude",mandate:"Rebalances an ETH/USDC position after hours. Never more than 10% per trade."}')
 U2=$(sheet '{name:"Quiet Clerk",model:"Rules-only",mandate:"Watches three wallets and reports. Never moves funds."}')
 U3=$(sheet '{name:"Tidewatch",model:"Custom",mandate:"Market-makes one pool inside a fixed band."}')
 U4=$(sheet '{name:"Lantern",model:"Claude",mandate:"Pays recurring invoices from an allow-list of payees."}')
@@ -54,7 +54,7 @@ s $K3 $NEXT_PUBLIC_COURT_ADDRESS "file(uint256,uint128,string)" 3 1200ether "htt
 BS=0x$(printf 'b%.0s' $(seq 64))
 s $K0 $NEXT_PUBLIC_COURT_ADDRESS "commitVote(uint256,bytes32)" 1 $($C call $NEXT_PUBLIC_COURT_ADDRESS "ballotHash(uint256,address,bool,bytes32)(bytes32)" 1 $A0 true $BS --rpc-url $R)
 NOW=$($C block latest -f timestamp --rpc-url $R)
-Q=${QUESTION:-'{"text":"HYPE in USDC on Elysium when answers close","poolId":"0x1111111111111111111111111111111111111111111111111111111111111111","dec0":18,"dec1":6}'}
+Q=${QUESTION:-'{"text":"ETH in USDC on Robinhood Chain when answers close","poolId":"0x1111111111111111111111111111111111111111111111111111111111111111","dec0":18,"dec1":6}'}
 s $K0 $NEXT_PUBLIC_ARENA_ADDRESS "open(string,uint64,uint64,uint128,uint8)" "$Q" $((NOW+86400)) $((NOW+172800)) 100ether ${DECIMALS:-6}
 C1=$($C call $NEXT_PUBLIC_ARENA_ADDRESS "commitment(uint256,uint256,int256,bytes32)(bytes32)" 1 1 41250000 0x$(printf 'a%.0s' $(seq 64)) --rpc-url $R)
 s $K0 $NEXT_PUBLIC_ARENA_ADDRESS "enter(uint256,uint256,bytes32)" 1 1 $C1

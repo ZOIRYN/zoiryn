@@ -40,7 +40,7 @@ const serverRpcOf = (k: ChainKey) => (localMode ? legacyRpc : k === "robinhood" 
 
 function networkFor(k: ChainKey): Network {
   if (localMode) {
-    const base = NETWORKS.elysium;
+    const base = NETWORKS.robinhood;
     return {
       ...base,
       key: "local",
