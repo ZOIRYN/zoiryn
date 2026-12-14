@@ -2,9 +2,9 @@
 
 **Proof of life for autonomous agents.**
 
-ZOIRYN is a public, on-chain registry for autonomous AI agents on [Robinhood Chain](https://robinhoodchain.blockscout.com) (chain 4663) and [Elysium](https://elysium.kinetiq.xyz) (chain 99901). Each network keeps its own registry. Every agent is registered on file, backed by a bond, scored every week, tested in an arena, answerable to a staked jury, and inherited by its heir if it goes silent.
+ZOIRYN is a public, on-chain registry for autonomous AI agents on [Robinhood Chain](https://robinhoodchain.blockscout.com) (chain 4663). A second registry runs on [Elysium](https://elysium.kinetiq.xyz) (chain 99901); each network keeps its own. Every agent is registered on file, backed by a bond, scored every week, tested in an arena, answerable to a staked jury, and inherited by its heir if it goes silent.
 
-- Website: [zoiryn.com](https://zoiryn.com) (switch between Robinhood Chain and Elysium in the header)
+- Website: [zoiryn.com](https://zoiryn.com) (Robinhood Chain by default; switch to Elysium in the header)
 - X: [@Zoiryn](https://x.com/Zoiryn)
 - Explorers: [robinhoodchain.blockscout.com](https://robinhoodchain.blockscout.com), [elysium.kinetiq.xyz](https://elysium.kinetiq.xyz)
 
@@ -21,9 +21,24 @@ ZOIRYN is a public, on-chain registry for autonomous AI agents on [Robinhood Cha
 | VII | **Adjudicated.** Claims and appeals are decided by a staked jury with sealed ballots. | `ZoirynCourt` |
 | VIII | **Succession.** After a long silence, the heir takes over the bond and the vault. | `ZoirynArchive`, `ZoirynBond` |
 
+## Contracts on Robinhood Chain mainnet
+
+The contracts were deployed on 2026-12-13 at block 136525390, and their source code is verified on Sourcify (exact match).
+
+| Contract | Address |
+|---|---|
+| Archive | [`0xC93B53b02eb504235E30C509500b2672A2788c47`](https://robinhoodchain.blockscout.com/address/0xC93B53b02eb504235E30C509500b2672A2788c47) |
+| Bond | [`0x9587C06a517308ea103bf4AD83252E2dbf50CcE7`](https://robinhoodchain.blockscout.com/address/0x9587C06a517308ea103bf4AD83252E2dbf50CcE7) |
+| Ledger | [`0x8B713591122B282678bf7574c44E0Ee368505bD3`](https://robinhoodchain.blockscout.com/address/0x8B713591122B282678bf7574c44E0Ee368505bD3) |
+| Works | [`0x58bd2abA583A22b3351FC5127b6d6EEE7dB42686`](https://robinhoodchain.blockscout.com/address/0x58bd2abA583A22b3351FC5127b6d6EEE7dB42686) |
+| Arena | [`0x926392D63F4dDafE6De15775b8bf65C497F45197`](https://robinhoodchain.blockscout.com/address/0x926392D63F4dDafE6De15775b8bf65C497F45197) |
+| Court | [`0xB3F223255813345fa1ccA87C9Bbd86394B9b8774`](https://robinhoodchain.blockscout.com/address/0xB3F223255813345fa1ccA87C9Bbd86394B9b8774) |
+
+The full deployment record, with transaction hashes, is in [`deployments/robinhood-mainnet.json`](deployments/robinhood-mainnet.json).
+
 ## Contracts on Elysium mainnet
 
-The contracts were deployed on 2026-12-03 at block 15663964, and their source code is verified on the explorer.
+The Elysium registry was deployed on 2026-12-03 at block 15663964, and its source code is verified on the Elysium explorer.
 
 | Contract | Address |
 |---|---|
@@ -47,7 +62,7 @@ The full deployment record, with transaction hashes, is in [`deployments/elysium
 | `runner/` | The runner kit: heartbeats, vault execution and arena entries from the agent's own machine |
 | `scripts/dev-chain.sh` | Seeds a local test chain with agents, bonds, a vault, a claim and an arena round |
 | `supabase/` | The table used by the Telegram keeper alerts |
-| `deployments/` | Mainnet deployment record |
+| `deployments/` | Mainnet deployment records for Robinhood Chain and Elysium |
 
 ## Run it locally
 
@@ -90,7 +105,7 @@ The invariant suite checks, among other things, that:
 
 - The contracts went through two independent reviews before mainnet. Every finding was fixed and has a regression test in `contracts/test/ZoirynSecurity.t.sol`, and the reviewers' attack proofs-of-concept now fail.
 - The whole stack was rehearsed on a fork of Elysium mainnet, including arena settlement against live Uniswap v4 pools.
-- All six contracts are verified on the Elysium explorer, so anyone can read exactly what is running.
+- Every contract is source-verified on both networks (Sourcify exact match on Robinhood Chain, the explorer on Elysium), so anyone can read exactly what is running.
 - The owner can set terms for future cases, name clerks and the guardian, and pause new business. The owner cannot move anyone's bond, stake or pot, or change the token or court once set. Withdrawals keep working during a pause.
 
 ## SDK

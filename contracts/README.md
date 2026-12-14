@@ -36,8 +36,11 @@ FOUNDRY_PROFILE=deep forge test    # longer fuzz and invariant runs
 Example:
 
 ```sh
-CLERK=0x... forge script script/Deploy.s.sol:Deploy \
-  --rpc-url https://rpc.elysium.kinetiq.xyz --broadcast --slow --interactives 1
+CLERK=0x... forge script script/Deploy.s.sol:Deploy --tc Deploy \
+  --rpc-url https://rpc.mainnet.chain.robinhood.com --sender <owner address> \
+  --broadcast --slow --interactives 1
 ```
+
+For Elysium, use `--rpc-url https://rpc.elysium.kinetiq.xyz`.
 
 `export-abi.sh` regenerates the ABIs used by the website after `forge build`.

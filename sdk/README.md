@@ -25,6 +25,17 @@ const z = createZoiryn({ publicClient, walletClient }); // Robinhood Chain by de
 
 Each network keeps its own registry. To work with the Elysium registry, build the clients on `elysium` and pass `chain: elysium` to `createZoiryn`. The addresses for the chain you pass are built in and exported as `robinhoodMainnet` and `elysiumMainnet` (deploy blocks: `robinhoodDeployBlock`, `elysiumDeployBlock`); `deployments` maps chain id to addresses. Pass `addresses` only to use another deployment.
 
+Robinhood Chain mainnet, verified on Sourcify:
+
+| Contract | Address |
+|---|---|
+| Archive | `0xC93B53b02eb504235E30C509500b2672A2788c47` |
+| Bond | `0x9587C06a517308ea103bf4AD83252E2dbf50CcE7` |
+| Ledger | `0x8B713591122B282678bf7574c44E0Ee368505bD3` |
+| Works | `0x58bd2abA583A22b3351FC5127b6d6EEE7dB42686` |
+| Arena | `0x926392D63F4dDafE6De15775b8bf65C497F45197` |
+| Court | `0xB3F223255813345fa1ccA87C9Bbd86394B9b8774` |
+
 Elysium mainnet, verified on the Elysium explorer:
 
 | Contract | Address |
