@@ -306,3 +306,110 @@ export async function roundEntrants(key: ChainKey, round: RoundView): Promise<En
     return [];
   }
 }
+
+// ------------------------------------------------------------------ token: supply, wiring, market
+
+const DEAD = "0x000000000000000000000000000000000000dEaD" as const;
+
+export type SupplyLedger = { supply: string; burned: string; custody: string; circulating: string } | null;
+
+/** Total supply, what sits at the dead address, and what the registry holds, read from the token. */
+export async function tokenSupply(key: ChainKey): Promise<SupplyLedger> {
+  "use cache: remote";
+  cacheLife("minutes");
+  cacheTag("chain");
+  const { client, contracts } = net(key);
+  const token = contracts.token;
+  if (!token) return null;
+  try {
+    const bal = (a: `0x${string}`) => client.readContract({ address: token, abi: erc20Meta, functionName: "balanceOf", args: [a] });
+    const held = [contracts.bond, contracts.court, contracts.arena].filter((a): a is `0x${string}` => Boolean(a));
+    const [decimals, supply, burned, ...custody] = await Promise.all([
+      client.readContract({ address: token, abi: erc20Meta, functionName: "decimals" }),
+      client.readContract({ address: token, abi: erc20Meta, functionName: "totalSupply" }),
+      bal(DEAD),
+      ...held.map(bal),
+    ]);
+    const inCustody = custody.reduce((a, b) => a + b, 0n);
+    return {
+      supply: formatUnits(supply, decimals),
+      burned: formatUnits(burned, decimals),
+      custody: formatUnits(inCustody, decimals),
+      circulating: formatUnits(supply - burned, decimals),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export type Wiring = { name: string; address: `0x${string}`; token: string | null; ok: boolean }[];
+
+/** Which token each contract that may hold $ZOIRYN actually points at, read from the contracts. */
+export async function tokenWiring(key: ChainKey): Promise<Wiring> {
+  "use cache: remote";
+  cacheLife("minutes");
+  cacheTag("chain");
+  const { client, contracts } = net(key);
+  const abi = [{ type: "function", name: "token", stateMutability: "view", inputs: [], outputs: [{ type: "address" }] }] as const;
+  const rows: [string, `0x${string}` | undefined][] = [
+    ["ZoirynBond", contracts.bond],
+    ["ZoirynArena", contracts.arena],
+    ["ZoirynCourt", contracts.court],
+  ];
+  return Promise.all(
+    rows
+      .filter((r): r is [string, `0x${string}`] => Boolean(r[1]))
+      .map(async ([name, address]) => {
+        try {
+          const t = await client.readContract({ address, abi, functionName: "token" });
+          return { name, address, token: t, ok: Boolean(contracts.token) && t.toLowerCase() === contracts.token!.toLowerCase() };
+        } catch {
+          return { name, address, token: null, ok: false };
+        }
+      }),
+  );
+}
+
+export type Market = {
+  priceUsd: number;
+  marketCap: number | null;
+  liquidity: number | null;
+  volume24h: number | null;
+  change24h: number | null;
+  pairUrl: string;
+  dex: string;
+  pairs: number;
+} | null;
+
+/** Price and depth from DEX Screener, taken from the deepest pair on this network. */
+export async function tokenMarket(key: ChainKey): Promise<Market> {
+  "use cache: remote";
+  cacheLife({ stale: 60, revalidate: 300, expire: 3600 });
+  const { contracts } = net(key);
+  const dsChain = key === "robinhood" ? "robinhood" : null;
+  if (!contracts.token || !dsChain) return null;
+  try {
+    const res = await fetch(`https://api.dexscreener.com/latest/dex/tokens/${contracts.token}`);
+    if (!res.ok) return null;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const pairs = ((await res.json()).pairs || []).filter((p: any) => p.chainId === dsChain && p.baseToken?.address?.toLowerCase() === contracts.token!.toLowerCase());
+    if (!pairs.length) return null;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const top = pairs.sort((a: any, b: any) => (b.liquidity?.usd || 0) - (a.liquidity?.usd || 0))[0];
+    const num = (v: unknown) => (typeof v === "number" && isFinite(v) ? v : typeof v === "string" && v !== "" && isFinite(Number(v)) ? Number(v) : null);
+    const price = num(top.priceUsd);
+    if (price === null) return null;
+    return {
+      priceUsd: price,
+      marketCap: num(top.marketCap) ?? num(top.fdv),
+      liquidity: num(top.liquidity?.usd),
+      volume24h: num(top.volume?.h24),
+      change24h: num(top.priceChange?.h24),
+      pairUrl: top.url,
+      dex: String(top.dexId || "dex"),
+      pairs: pairs.length,
+    };
+  } catch {
+    return null;
+  }
+}
