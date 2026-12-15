@@ -7,6 +7,7 @@ import { channels } from "./Social";
 export function Footer({ chain }: { chain: ChainKey }) {
   const { contracts, explorer, network, networkLabel, tokenLive } = net(chain);
   const rows: [string, string | undefined][] = [
+    ...(tokenLive ? ([["$ZOIRYN", contracts.token]] as [string, string | undefined][]) : []),
     ["Archive", contracts.archive],
     ["Bond", contracts.bond],
     ["Ledger", contracts.ledger],
@@ -63,7 +64,14 @@ export function Footer({ chain }: { chain: ChainKey }) {
                 <li key={k} className="flex justify-between gap-4">
                   <span>{k}</span>
                   {v ? (
-                    <a className="link-ink" href={explorer("address", v)} target="_blank" rel="noreferrer">
+                    <a
+                      className="link-ink"
+                      href={explorer(k === "$ZOIRYN" ? "token" : "address", v)}
+                      target="_blank"
+                      rel="noreferrer"
+                      title={v}
+                      data-address={v}
+                    >
                       {short(v)}
                     </a>
                   ) : (

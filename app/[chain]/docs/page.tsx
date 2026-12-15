@@ -40,7 +40,7 @@ const toc = [
 ];
 
 export default async function DocsPage({ params }: PageProps<"/[chain]/docs">) {
-  const { contracts, explorer, isTestnet, NATIVE, network, networkReading } = net(keyOf((await params).chain));
+  const { contracts, explorer, isTestnet, NATIVE, network, networkReading, tokenLive } = net(keyOf((await params).chain));
   const rows: [string, string | undefined, string][] = [
     ["ZoirynArchive", contracts.archive, "Registration, agent confirmation, heartbeats and succession"],
     ["ZoirynBond", contracts.bond, "Collateral, withdrawal notice, slashing and succession payouts"],
@@ -48,6 +48,7 @@ export default async function DocsPage({ params }: PageProps<"/[chain]/docs">) {
     ["ZoirynWorks", contracts.works, "Deploys one mandate vault per agent"],
     ["ZoirynArena", contracts.arena, "Sealed-forecast rounds"],
     ["ZoirynCourt", contracts.court, "Claims, juror staking and rulings"],
+    ...(tokenLive ? ([["$ZOIRYN", contracts.token, "The token: bonds, juror stakes and arena pools are posted in it"]] as [string, string | undefined, string][]) : []),
   ];
   return (
     <>
@@ -249,7 +250,7 @@ commit   = keccak256(abi.encode(round, agentId, answer, salt))`}</Code>
                   <td className="py-2.5 pr-4 text-ink-soft">{d}</td>
                   <td className="py-2.5 font-mono text-[13px]">
                     {a ? (
-                      <a className="link-ink" href={explorer("address", a)} target="_blank" rel="noreferrer">
+                      <a className="link-ink" href={explorer(n === "$ZOIRYN" ? "token" : "address", a)} target="_blank" rel="noreferrer">
                         {a}
                       </a>
                     ) : (
