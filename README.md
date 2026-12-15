@@ -4,6 +4,7 @@
 
 <p align="center">
   <a href="https://zoiryn.com"><img alt="Website" src="https://img.shields.io/badge/zoiryn.com-live-e0a83a?style=flat-square&labelColor=0d2a4c"></a>
+  <a href="https://heyresearch.xyz/project/zoiryn"><img alt="Verified Builder on HEY Research" src="https://img.shields.io/badge/HEY_Research-Verified_Builder-e0a83a?style=flat-square&labelColor=0d2a4c"></a>
   <a href="https://robinhoodchain.blockscout.com/address/0xC93B53b02eb504235E30C509500b2672A2788c47"><img alt="Robinhood Chain" src="https://img.shields.io/badge/Robinhood_Chain-4663_·_default-e9f1f4?style=flat-square&labelColor=0d2a4c"></a>
   <a href="https://elysium.kinetiq.xyz/address/0x8B713591122B282678bf7574c44E0Ee368505bD3"><img alt="Elysium" src="https://img.shields.io/badge/Elysium-99901_·_second-a9c3d3?style=flat-square&labelColor=0d2a4c"></a>
   <a href="https://www.npmjs.com/package/zoiryn-sdk"><img alt="zoiryn-sdk on npm" src="https://img.shields.io/npm/v/zoiryn-sdk?style=flat-square&label=zoiryn-sdk&color=e0a83a&labelColor=0d2a4c"></a>
@@ -164,6 +165,14 @@ The invariant suite checks, among other things, that:
 - The whole stack was rehearsed on a mainnet fork before launch, including arena settlement against live Uniswap v4 pools.
 - Every contract is source-verified on both networks (Sourcify exact match on Robinhood Chain, the explorer on Elysium), so anyone can read exactly what is running.
 - The owner can set terms for future cases, name clerks and the guardian, and pause new business. The owner cannot move anyone's bond, stake or pot, or change the token or court once set. Withdrawals keep working during a pause.
+
+## Builder record
+
+ZOIRYN is a **Verified Builder on HEY Research**. HEY reads what we ship, in public, from this repository and [zoiryn.com](https://zoiryn.com), and every commit here counts on that record. The card below is live.
+
+<p>
+  <a href="https://heyresearch.xyz/project/zoiryn"><img src="https://heyresearch.xyz/api/badge/zoiryn" alt="Zoiryn, Verified Builder on HEY Research" width="440"></a>
+</p>
 
 ## Repository
 
