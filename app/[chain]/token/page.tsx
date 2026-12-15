@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { keyOf, net, type ChainKey } from "@/lib/chain";
 import Link from "next/link";
-import { courtTerms, tokenCustody, tokenMarket, tokenSupply, tokenWiring } from "@/lib/reads";
+import { courtTerms, tokenCustody, tokenMarket, tokenSupply, tokenWiring, tokenBurns } from "@/lib/reads";
 import { amount } from "@/lib/format";
 import { Cylinder } from "@/components/Cylinder";
 import { CopyAddress } from "@/components/CopyAddress";
@@ -302,7 +302,43 @@ async function Supply({ chain }: { chain: ChainKey }) {
           </div>
         ))}
       </dl>
+      <Suspense fallback={null}>
+        <BurnRecord chain={chain} />
+      </Suspense>
     </section>
+  );
+}
+
+/** Each burn, with its transaction, read from Transfer events to 0x…dEaD. */
+async function BurnRecord({ chain }: { chain: ChainKey }) {
+  await connection();
+  const { explorer } = net(chain);
+  const burns = await tokenBurns(chain);
+  if (!burns || !burns.length) return null;
+  return (
+    <>
+      <h3 className="mt-12 font-sc text-[12px] text-amber">
+        Burn record · {burns.length} burn{burns.length === 1 ? "" : "s"}
+      </h3>
+      <ol className="mt-5 divide-y divide-rule border-y border-rule">
+        {burns.map((b) => (
+          <li key={`${b.tx}-${b.block}`}>
+            <a
+              href={explorer("tx", b.tx)}
+              target="_blank"
+              rel="noreferrer"
+              className="group grid grid-cols-[1fr_auto] items-baseline gap-x-6 gap-y-1 py-3.5 sm:grid-cols-[200px_1fr_auto]"
+            >
+              <span className="font-mono text-[12px] text-ink-faint">{b.at ? new Date(b.at * 1000).toUTCString().slice(5, 22) + " UTC" : `block ${b.block}`}</span>
+              <span className="order-3 col-span-2 font-mono text-[12px] text-ink-faint group-hover:text-ink sm:order-none sm:col-span-1">
+                {b.tx.slice(0, 10)}…{b.tx.slice(-6)} ↗
+              </span>
+              <span className="text-right font-display text-[22px] leading-none">{amount(b.amount)}</span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </>
   );
 }
 

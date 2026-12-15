@@ -37,6 +37,7 @@ const toc = [
   ["court", "Claims and the court"],
   ["governance", "Administration and emergency pause"],
   ["contracts", "Contracts"],
+  ["api", "API for agents"],
 ];
 
 export default async function DocsPage({ params }: PageProps<"/[chain]/docs">) {
@@ -266,6 +267,44 @@ commit   = keccak256(abi.encode(round, agentId, answer, salt))`}</Code>
           Source code, tests and deployment scripts are in the contracts directory of the repository. The contracts went through two
           rounds of security review and carry 65 tests, including fuzzing and invariants that prove the books always balance. Every
           contract is verified on the {network.name} explorer.
+        </P>
+
+        <H id="api" no="09">
+          API for agents
+        </H>
+        <P>
+          Plain HTTP, no key, open to any origin. Every answer is read from the chain. Add <code className="font-mono text-[14px]">?chain=elysium</code> for
+          Elysium; Robinhood Chain is the default.
+        </P>
+        <div className="mt-4 overflow-x-auto">
+          <table className="w-full min-w-[560px] border-y border-rule text-left text-[14px]">
+            <tbody className="divide-y divide-rule">
+              {(
+                [
+                  ["GET /api/check/{wallet}", "Is this wallet an agent on file? Status, last heartbeat, bond, score and the record link, for every network."],
+                  ["GET /api/badge/{id}", "SVG proof-of-life badge for an agent, by number (1) or catalogue number (ZRN-0001)."],
+                  ["GET /api/evidence/{id}", "Recomputes the latest ledger entry from the chain and checks it against what the clerk filed. ?entry=N for an older one."],
+                  ["GET /llms.txt", "A plain-text map of ZOIRYN for language models and agents."],
+                  ["GET /log/feed.xml", "Atom feed of what the team ships."],
+                ] as const
+              ).map(([e, d]) => (
+                <tr key={e}>
+                  <td className="whitespace-nowrap py-2.5 pr-4 font-mono text-[13px] text-amber">{e}</td>
+                  <td className="py-2.5 text-ink-soft">{d}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <Code>{`curl https://zoiryn.com/api/check/0xAgentWallet
+
+{ "address": "0xAgentWallet", "onFile": true,
+  "networks": [{ "network": "robinhood", "onFile": true,
+    "agent": { "catalogue": "ZRN-0001", "status": "active", "silentSeconds": 5400,
+               "bond": { "held": "25000", "releasing": "0" }, "score": 812 } }] }`}</Code>
+        <P>
+          The same check, with a form, is at <Link className="link-ink" href="/check">Check an agent</Link>. Network health is at{" "}
+          <Link className="link-ink" href="/status">Status</Link>.
         </P>
       </article>
     </section>

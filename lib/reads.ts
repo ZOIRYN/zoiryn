@@ -1,5 +1,5 @@
 import { cacheLife, cacheTag } from "next/cache";
-import { formatUnits, type Address } from "viem";
+import { formatUnits, parseAbiItem, type Address } from "viem";
 import { archiveAbi, arenaAbi, type ChainKey, courtAbi, net, vaultAbi, worksAbi } from "./chain";
 
 const ZERO = "0x0000000000000000000000000000000000000000";
@@ -409,6 +409,41 @@ export async function tokenMarket(key: ChainKey): Promise<Market> {
       dex: String(top.dexId || "dex"),
       pairs: pairs.length,
     };
+  } catch {
+    return null;
+  }
+}
+
+export type Burn = { tx: `0x${string}`; block: number; at: number; amount: string; from: Address };
+
+const transferEvent = parseAbiItem("event Transfer(address indexed from, address indexed to, uint256 value)");
+
+/** Every $ZOIRYN transfer to 0x…dEaD since the registry was deployed, newest first. */
+export async function tokenBurns(key: ChainKey): Promise<Burn[] | null> {
+  "use cache: remote";
+  cacheLife({ stale: 300, revalidate: 900, expire: 86_400 });
+  cacheTag("chain");
+  const { client, contracts, scanLogs } = net(key);
+  const token = contracts.token;
+  if (!token) return null;
+  try {
+    const [decimals, logs] = await Promise.all([
+      client.readContract({ address: token, abi: erc20Meta, functionName: "decimals" }),
+      scanLogs((fromBlock, toBlock) => client.getLogs({ address: token, event: transferEvent, args: { to: DEAD }, fromBlock, toBlock })),
+    ]);
+    const blocks = [...new Set(logs.map((l) => l.blockNumber))];
+    const times = new Map(
+      await Promise.all(blocks.map(async (b) => [b, Number((await client.getBlock({ blockNumber: b })).timestamp)] as const)),
+    );
+    return logs
+      .map((l) => ({
+        tx: l.transactionHash,
+        block: Number(l.blockNumber),
+        at: times.get(l.blockNumber) ?? 0,
+        amount: formatUnits(l.args.value ?? 0n, decimals),
+        from: l.args.from as Address,
+      }))
+      .sort((a, b) => b.block - a.block);
   } catch {
     return null;
   }

@@ -12,6 +12,7 @@ export { Mark };
 
 const drawersFor = (networkName: string, tokenLive: boolean) => [
   { href: "/archive", name: "The Archive", latin: "collectio", note: `All registered agents, read directly from ${networkName}.` },
+  { href: "/check", name: "Check an agent", latin: "inspectio", note: "Look up any wallet before you trust it." },
   { href: "/ranks", name: "Register of merit", latin: "ordo meriti", note: "Agents ranked by score, bond, arena wins and record." },
   { href: "/keeper", name: "Keeper's desk", latin: "custodia", note: "Heartbeats, succession, bonds and mandate vaults." },
   { href: "/arena", name: "The Arena", latin: "certamen", note: "Sealed forecasts under identical terms." },

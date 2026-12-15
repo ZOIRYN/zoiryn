@@ -8,6 +8,7 @@ import { nowSeconds } from "@/lib/format";
 export const metadata: Metadata = {
   title: "Builder log",
   description: "What the ZOIRYN team ships, day by day, read from the public repository. ZOIRYN is a Verified Builder on HEY Research.",
+  alternates: { types: { "application/atom+xml": [{ url: "/log/feed.xml", title: "ZOIRYN builder log" }] } },
 };
 
 const HEY = "https://heyresearch.xyz/project/zoiryn";
@@ -113,6 +114,10 @@ async function Log() {
         Showing the latest commits on main.{" "}
         <a className="link-ink" href={`${REPO_URL}/commits/main`} target="_blank" rel="noreferrer">
           Full history on GitHub
+        </a>
+        {" · "}
+        <a className="link-ink" href="/log/feed.xml">
+          Subscribe to the feed (Atom)
         </a>
       </p>
     </div>

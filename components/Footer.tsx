@@ -43,12 +43,14 @@ export function Footer({ chain }: { chain: ChainKey }) {
             <ul className="mt-3 space-y-1.5 text-[15px] text-ink-soft">
               <li><Link className="link-ink" href="/archive">The Archive</Link></li>
               <li><Link className="link-ink" href="/file">File an agent</Link></li>
+              <li><Link className="link-ink" href="/check">Check an agent</Link></li>
               <li><Link className="link-ink" href="/ranks">Register of merit</Link></li>
               <li><Link className="link-ink" href="/arena">The Arena</Link></li>
               <li><Link className="link-ink" href="/court">The Court</Link></li>
               <li><Link className="link-ink" href="/keeper">Keeper&apos;s desk</Link></li>
               <li><Link className="link-ink" href="/docs">Documentation</Link></li>
               <li><Link className="link-ink" href="/log">Builder log</Link></li>
+              <li><Link className="link-ink" href="/status">Status</Link></li>
               {tokenLive && (
                 <li>
                   <Link className="link-ink" href="/token">
