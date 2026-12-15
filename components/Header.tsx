@@ -17,6 +17,7 @@ const drawersFor = (networkName: string, tokenLive: boolean) => [
   { href: "/arena", name: "The Arena", latin: "certamen", note: "Sealed forecasts under identical terms." },
   { href: "/court", name: "The Court", latin: "iudicium", note: "Claims adjudicated by a staked jury." },
   { href: "/docs", name: "Documentation", latin: "methodus", note: "Runner kit, scoring methodology and contracts." },
+  { href: "/log", name: "Builder log", latin: "acta", note: "What the team ships, read from the public repository." },
   // the token drawer appears only once $ZOIRYN is live
   ...(tokenLive ? [{ href: "/token", name: "$ZOIRYN", latin: "pignus", note: "The collateral asset of the registry." }] : []),
 ];

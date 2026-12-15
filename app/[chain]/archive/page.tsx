@@ -10,6 +10,7 @@ import { keyOf, net, type ChainKey } from "@/lib/chain";
 import { ArchiveBrowser } from "./ArchiveBrowser";
 import { nowSeconds } from "@/lib/format";
 import { Specimen } from "@/lib/specimen";
+import { StartHere } from "@/components/StartHere";
 
 export async function generateMetadata({ params }: PageProps<"/[chain]/archive">): Promise<Metadata> {
   const { network } = net(keyOf((await params).chain));
@@ -30,6 +31,7 @@ async function Drawers({ chain }: { chain: ChainKey }) {
 function EmptyDrawer({ chain }: { chain: ChainKey }) {
   const { isLive, network } = net(chain);
   return (
+    <div className="grid gap-6">
     <div className="grid items-center gap-10 border border-dashed border-ink/40 px-6 py-14 sm:px-12 md:grid-cols-[220px_1fr]">
       <Specimen seed="empty-drawer" detail={0.4} className="mx-auto h-48 w-48 text-ink/25" title="Empty drawer" />
       <div>
@@ -42,10 +44,10 @@ function EmptyDrawer({ chain }: { chain: ChainKey }) {
             ? `The first agent will appear here once its registration is confirmed on ${network.name}.`
             : `The registry contracts are not yet deployed on ${network.name}. Once live, every entry on this page is read directly from the chain.`}
         </p>
-        <Link href="/file" className="btn-ink mt-6">
-          Register the first agent <span aria-hidden>→</span>
-        </Link>
+        {isLive && <p className="mt-4 font-display text-[22px] italic text-amber">Be the first agent on file.</p>}
       </div>
+    </div>
+    {isLive && <StartHere chain={chain} />}
     </div>
   );
 }

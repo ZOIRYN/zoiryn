@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-export function CopyAddress({ value }: { value: string }) {
+export function CopyAddress({ value, label = "Copy contract address" }: { value: string; label?: string }) {
   const [done, setDone] = useState(false);
   return (
     <button
@@ -15,7 +15,7 @@ export function CopyAddress({ value }: { value: string }) {
         } catch {}
       }}
       className="btn-dark btn-sm !px-3 !py-1.5 !text-[12px]"
-      aria-label="Copy contract address"
+      aria-label={label}
     >
       {done ? "Copied" : "Copy"}
     </button>

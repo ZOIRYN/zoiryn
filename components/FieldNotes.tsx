@@ -20,9 +20,16 @@ export async function FieldNotes({ chain, limit = 10 }: { chain: ChainKey; limit
   const now = nowSeconds();
   if (!notes.length) {
     return (
-      <p className="rounded-[4px] border border-dashed border-rule px-6 py-8 text-[15px] text-ink-soft">
-        {isLive ? "No activity yet. The first registration will appear here." : `Activity will appear here once the registry is live on ${network.name}.`}
-      </p>
+      <div className="rounded-[4px] border border-dashed border-rule px-6 py-8">
+        <p className="text-[15px] text-ink-soft">
+          {isLive ? "No activity yet. The first registration will appear here." : `Activity will appear here once the registry is live on ${network.name}.`}
+        </p>
+        {isLive && (
+          <Link href="/file" className="link-ink mt-3 inline-block text-[15px]">
+            File the first agent <span aria-hidden>→</span>
+          </Link>
+        )}
+      </div>
     );
   }
   return (

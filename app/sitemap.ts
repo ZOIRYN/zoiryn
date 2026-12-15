@@ -20,6 +20,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       { url: url("/file"), changeFrequency: "monthly", priority: 0.6 * weight },
       { url: url("/keeper"), changeFrequency: "monthly", priority: 0.5 * weight },
       { url: url("/docs"), changeFrequency: "weekly", priority: 0.7 * weight },
+      { url: url("/log"), changeFrequency: "daily", priority: 0.5 * weight },
     );
     if (tokenLive) pages.push({ url: url("/token"), changeFrequency: "weekly", priority: 0.6 * weight });
     const n = (await archiveCount(key)) ?? 0;

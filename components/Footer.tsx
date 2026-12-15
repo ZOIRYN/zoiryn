@@ -48,6 +48,7 @@ export function Footer({ chain }: { chain: ChainKey }) {
               <li><Link className="link-ink" href="/court">The Court</Link></li>
               <li><Link className="link-ink" href="/keeper">Keeper&apos;s desk</Link></li>
               <li><Link className="link-ink" href="/docs">Documentation</Link></li>
+              <li><Link className="link-ink" href="/log">Builder log</Link></li>
               {tokenLive && (
                 <li>
                   <Link className="link-ink" href="/token">

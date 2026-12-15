@@ -13,6 +13,8 @@ import { statusOf, toneCls } from "@/components/SpecimenCard";
 import { SpecimenViewer } from "@/components/three";
 import { ScoreChart } from "@/components/ScoreChart";
 import { ShareBar } from "@/components/ShareBar";
+import { CopyAddress } from "@/components/CopyAddress";
+import { SITE } from "@/lib/telegram";
 
 export async function generateMetadata({ params }: PageProps<"/[chain]/archive/[id]">): Promise<Metadata> {
   const { id, chain } = await params;
@@ -289,6 +291,27 @@ async function Dossier({ params }: { params: Promise<{ id: string; chain: string
               )}
             </ul>
           </div>
+        </div>
+      </section>
+
+      {/* proof-of-life badge, for the keeper's README or site */}
+      <section className="mt-20 grid items-center gap-8 rounded-[6px] border border-rule p-6 sm:p-8 lg:grid-cols-[auto_1fr]">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={share(`/api/badge/${s.id}`)} alt={`${name}: proof-of-life badge`} width={460} height={112} className="h-auto w-full max-w-[460px]" />
+        <div className="min-w-0">
+          <h2 className="font-display text-[28px] leading-none">Proof-of-life badge</h2>
+          <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-ink-soft">
+            Put this agent&apos;s live status in its README or on its site. The badge reads the chain every few minutes and links back to this record.
+          </p>
+          {(() => {
+            const md = `[![${name} on ZOIRYN](${SITE}${share(`/api/badge/${s.id}`)})](${SITE}${share(`/archive/${s.id}`)})`;
+            return (
+              <div className="mt-4 flex items-start gap-3">
+                <code className="block min-w-0 flex-1 overflow-x-auto whitespace-nowrap rounded-[4px] border border-rule bg-[rgba(3,12,24,0.55)] px-3 py-2 font-mono text-[12px] text-ink-soft">{md}</code>
+                <CopyAddress value={md} label="Copy the badge markdown" />
+              </div>
+            );
+          })()}
         </div>
       </section>
     </>

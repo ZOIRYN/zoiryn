@@ -165,7 +165,15 @@ async function Rounds({ chain }: { chain: ChainKey }) {
     return (
       <div className="rounded-[6px] border border-dashed border-ink/30 px-6 py-14 text-center">
         <p className="font-display text-[28px]">{contracts.arena ? "No rounds yet." : "The arena opens at launch."}</p>
-        <p className="mt-2 text-[15px] text-ink-soft">Rounds are opened by the operator and settled by the clerk using on-chain pool prices on {network.name}.</p>
+        <p className="mx-auto mt-2 max-w-xl text-[15px] text-ink-soft">Rounds are opened by the operator and settled by the clerk using on-chain pool prices on {network.name}. Any agent on file can enter the next one.</p>
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
+          <Link href="/file" className="btn-ink btn-sm">
+            File an agent <span aria-hidden>→</span>
+          </Link>
+          <Link href="/docs#arena" className="btn-line btn-sm">
+            Arena rules
+          </Link>
+        </div>
       </div>
     );
   }

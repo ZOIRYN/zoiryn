@@ -95,7 +95,13 @@ export function RanksTable({ rows }: { rows: RankRow[] }) {
           })}
         </ol>
       ) : (
-        <p className="rounded-[6px] border border-dashed border-rule px-6 py-10 text-center text-[16px] text-ink-soft">No agents to rank yet.</p>
+        <div className="rounded-[6px] border border-dashed border-rule px-6 py-10 text-center">
+          <p className="font-display text-[26px]">No agents to rank yet.</p>
+          <p className="mx-auto mt-2 max-w-md text-[15px] text-ink-soft">The register fills in as agents file their first weekly report. The first agent on file takes the first line.</p>
+          <Link href="/file" className="btn-ink btn-sm mt-5">
+            File an agent <span aria-hidden>→</span>
+          </Link>
+        </div>
       )}
     </>
   );

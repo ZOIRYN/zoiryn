@@ -195,7 +195,12 @@ async function Docket({ chain }: { chain: ChainKey }) {
     return (
       <div className="rounded-[6px] border border-dashed border-ink/30 px-6 py-14 text-center">
         <p className="font-display text-[28px]">{contracts.court ? "No claims filed." : "The court opens at launch."}</p>
-        <p className="mt-2 text-[15px] text-ink-soft">No claims have been filed against any agent.</p>
+        <p className="mx-auto mt-2 max-w-xl text-[15px] text-ink-soft">No claims have been filed against any agent. Jurors can stake now and will be called when the first claim is filed.</p>
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
+          <Link href="/docs#court" className="btn-line btn-sm">
+            How the court works
+          </Link>
+        </div>
       </div>
     );
   }

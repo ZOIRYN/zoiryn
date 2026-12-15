@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { LedgerStats, StatsFallback } from "@/components/Ledger";
 import { LifeSection, type Stage } from "@/components/LifeSection";
 import { FieldNotes, FieldNotesFallback } from "@/components/FieldNotes";
+import { LastShip } from "@/components/LastShip";
 import { Slide, SlideLabel } from "@/components/Slide";
 import { HeroSpecimen } from "@/components/three";
 import { Specimen } from "@/lib/specimen";
@@ -208,6 +209,9 @@ export default async function Home({ params }: PageProps<"/[chain]">) {
           <Link href="/archive" className="link-ink mt-5 inline-block text-[15px]">
             Open the archive
           </Link>
+          <Suspense fallback={null}>
+            <LastShip />
+          </Suspense>
         </div>
         <Suspense fallback={<FieldNotesFallback />}>
           <FieldNotes chain={chain} limit={10} />
