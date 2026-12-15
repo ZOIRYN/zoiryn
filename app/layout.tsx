@@ -14,6 +14,7 @@ export const metadata: Metadata = {
   applicationName: "ZOIRYN",
   openGraph: { type: "website", siteName: "ZOIRYN", locale: "en_US" },
   twitter: { card: "summary_large_image" },
+  other: { "hey-research-verification": "CR4YLgkWhQJ5sb4fVstK8x9K9aDueUfk" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
