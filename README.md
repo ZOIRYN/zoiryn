@@ -168,7 +168,7 @@ The invariant suite checks, among other things, that:
 
 ## Builder record
 
-ZOIRYN is a **Verified Builder on HEY Research**. HEY reads what we ship, in public, from this repository and [zoiryn.com](https://zoiryn.com), and every commit here counts on that record. The card below is live.
+ZOIRYN is a **Verified Builder on HEY Research**. HEY reads what we ship from this repository and [zoiryn.com](https://zoiryn.com) and records it in public. The card below is live.
 
 <p>
   <a href="https://heyresearch.xyz/project/zoiryn"><img src="https://heyresearch.xyz/api/badge/zoiryn" alt="Zoiryn, Verified Builder on HEY Research" width="440"></a>
