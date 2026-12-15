@@ -23,7 +23,7 @@ const dot = (ok: boolean, warn = false) => (
 
 const rpcText: Record<NetworkStatus["rpc"], string> = {
   primary: "Primary RPC answering",
-  "public fallback": "Primary RPC refused; the public RPC is answering",
+  "public fallback": "Public RPC answering",
   public: "Public RPC answering",
   down: "No RPC answering",
 };
@@ -36,7 +36,7 @@ function Card({ s, now }: { s: NetworkStatus; now: number }) {
   const allLive = s.contracts.every((c) => c.live === true);
   const ok = s.rpc !== "down" && fresh && allLive;
   const rows: [React.ReactNode, string, React.ReactNode][] = [
-    [dot(s.rpc !== "down", s.rpc === "public fallback"), "RPC", rpcText[s.rpc]],
+    [dot(s.rpc !== "down"), "RPC", rpcText[s.rpc]],
     [dot(fresh), "Chain head", s.head ? `block ${s.head.block.toLocaleString("en-US")} · ${ago(lag!)}` : "unreadable"],
     [dot(allLive), "Contracts", unread ? "unreadable" : `${s.contracts.filter((c) => c.live).length} of ${s.contracts.length} deployed and answering`],
     [dot(s.agents !== null), "Agents on file", s.agents === null ? "unreadable" : String(s.agents)],
