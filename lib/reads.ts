@@ -15,7 +15,7 @@ export type VaultView = {
 };
 
 export async function readVault(key: ChainKey, id: number): Promise<VaultView | null> {
-  "use cache";
+  "use cache: remote";
   cacheLife("minutes");
   cacheTag("chain");
   const { client, contracts } = net(key);
@@ -62,7 +62,7 @@ export type RoundView = {
 };
 
 export async function readRound(key: ChainKey, id: number): Promise<RoundView | null> {
-  "use cache";
+  "use cache: remote";
   cacheLife("minutes");
   cacheTag("chain");
   const { client, contracts } = net(key);
@@ -94,7 +94,7 @@ export async function readRound(key: ChainKey, id: number): Promise<RoundView | 
 }
 
 export async function listRounds(key: ChainKey, limit = 30): Promise<RoundView[]> {
-  "use cache";
+  "use cache: remote";
   cacheLife("minutes");
   cacheTag("chain");
   const { client, contracts } = net(key);
@@ -160,7 +160,7 @@ export type CaseView = {
 };
 
 export async function readCase(key: ChainKey, id: number): Promise<CaseView | null> {
-  "use cache";
+  "use cache: remote";
   cacheLife("minutes");
   cacheTag("chain");
   const { client, contracts } = net(key);
@@ -198,7 +198,7 @@ export async function readCase(key: ChainKey, id: number): Promise<CaseView | nu
 }
 
 export async function listCases(key: ChainKey, limit = 40): Promise<CaseView[]> {
-  "use cache";
+  "use cache: remote";
   cacheLife("minutes");
   cacheTag("chain");
   const { client, contracts } = net(key);
@@ -213,7 +213,7 @@ export async function listCases(key: ChainKey, limit = 40): Promise<CaseView[]> 
 }
 
 export async function courtTerms(key: ChainKey): Promise<{ deposit: string; quorum: string; minVote: string; staked: string } | null> {
-  "use cache";
+  "use cache: remote";
   cacheLife("minutes");
   cacheTag("chain");
   const { client, contracts } = net(key);
@@ -250,7 +250,7 @@ const erc20Meta = [
 
 /** How much of the token each ZOIRYN contract actually holds, read from the token itself. */
 export async function tokenCustody(key: ChainKey): Promise<Custody> {
-  "use cache";
+  "use cache: remote";
   cacheLife("minutes");
   cacheTag("chain");
   const { client, contracts } = net(key);
@@ -277,7 +277,7 @@ export async function tokenCustody(key: ChainKey): Promise<Custody> {
 export type Entrant = { agentId: number; name: string; revealed: boolean; answer: string; won: boolean };
 
 export async function roundEntrants(key: ChainKey, round: RoundView): Promise<Entrant[]> {
-  "use cache";
+  "use cache: remote";
   cacheLife("minutes");
   cacheTag("chain");
   const { client, contracts } = net(key);

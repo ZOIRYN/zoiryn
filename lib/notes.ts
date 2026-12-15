@@ -12,8 +12,8 @@ const RULING = ["", "", "upheld", "rejected", "dismissed"];
 
 /** The most recent things that happened in the archive, newest first. */
 export async function fieldNotes(key: ChainKey, limit = 10): Promise<Note[]> {
-  "use cache";
-  cacheLife("minutes");
+  "use cache: remote";
+  cacheLife({ stale: 300, revalidate: 900, expire: 86_400 }); // log scans are the costly reads: refresh every 15 minutes
   cacheTag("chain");
   const { client, contracts, events, fromBlock, notesWindow } = net(key);
   if (!contracts.archive) return [];

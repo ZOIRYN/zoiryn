@@ -31,7 +31,7 @@ function parseSheet(uri: string): SheetMeta {
 }
 
 export async function archiveCount(key: ChainKey): Promise<number | null> {
-  "use cache";
+  "use cache: remote";
   cacheLife("minutes");
   cacheTag("chain");
   const { client, contracts } = net(key);
@@ -45,7 +45,7 @@ export async function archiveCount(key: ChainKey): Promise<number | null> {
 }
 
 export async function totalBonded(key: ChainKey): Promise<string | null> {
-  "use cache";
+  "use cache: remote";
   cacheLife("minutes");
   cacheTag("chain");
   const { client, contracts } = net(key);
@@ -59,7 +59,7 @@ export async function totalBonded(key: ChainKey): Promise<string | null> {
 }
 
 export async function readSpecimen(key: ChainKey, id: number): Promise<SpecimenRecord | null> {
-  "use cache";
+  "use cache: remote";
   cacheLife("minutes");
   cacheTag("chain");
   const { client, contracts } = net(key);

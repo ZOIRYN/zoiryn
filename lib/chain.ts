@@ -1,4 +1,4 @@
-import { createPublicClient, defineChain, http, type Address, type PublicClient } from "viem";
+import { createPublicClient, defineChain, fallback, http, type Address, type PublicClient, type Transport } from "viem";
 import { NETWORKS, type Network } from "./networks";
 import { abi as archiveAbi } from "./abi/ZoirynArchive";
 import { abi as bondAbi } from "./abi/ZoirynBond";
@@ -37,6 +37,16 @@ const tokenLink = (k: ChainKey) => (k === "robinhood" ? process.env.NEXT_PUBLIC_
 
 /** Keyed RPC for the server (clerk, alerts), per network; the browser uses the public one. */
 const serverRpcOf = (k: ChainKey) => (localMode ? legacyRpc : k === "robinhood" ? process.env.ROBINHOOD_RPC_URL : process.env.ELYSIUM_RPC_URL) || undefined;
+
+/**
+ * The server reads through the keyed RPC first and falls back to the network's public RPC
+ * when the keyed one refuses (rate or capacity limits, outages), so pages keep reading the chain.
+ */
+export function serverTransport(keyed: string | undefined, publicUrl: string, batch = false): Transport {
+  const opts = batch ? { batch: { batchSize: 5 } } : {};
+  if (!keyed || keyed === publicUrl) return http(publicUrl, { ...opts, retryCount: 2 });
+  return fallback([http(keyed, { ...opts, retryCount: 0 }), http(publicUrl, { ...opts, retryCount: 2 })]);
+}
 
 function networkFor(k: ChainKey): Network {
   if (localMode) {
@@ -82,7 +92,8 @@ function build(key: ChainKey) {
   const chain = network.chain;
   const local = network.key === "local";
   const contracts = { ...network.contracts, token: local ? addr(process.env.NEXT_PUBLIC_TOKEN_CA) : tokenCa(key) };
-  const client = createPublicClient({ chain, transport: http(serverRpcOf(key), { batch: { batchSize: 5 } }) }) as PublicClient;
+  const publicUrl = chain.rpcUrls.default.http[0];
+  const client = createPublicClient({ chain, transport: serverTransport(serverRpcOf(key), publicUrl, true) }) as PublicClient;
   const fromBlock = network.deployBlock;
   const envWindow = process.env.NOTES_WINDOW_BLOCKS ? BigInt(process.env.NOTES_WINDOW_BLOCKS) : undefined;
 
@@ -124,6 +135,8 @@ function build(key: ChainKey) {
     notesWindow: envWindow ?? network.notesWindow,
     historyWindow: envWindow ?? network.historyWindow,
     serverRpc: () => serverRpcOf(key),
+    /** Keyed RPC with the public one behind it, for server-side clients. */
+    serverTransport: () => serverTransport(serverRpcOf(key), publicUrl),
     explorer: (kind: "address" | "tx" | "token", value: string) => `${chain.blockExplorers!.default.url}/${kind}/${value}`,
     /** Scan from the deploy block to head, splitting wherever the RPC needs it. */
     scanLogs: async <T,>(fetch: (from: bigint, to: bigint) => Promise<T[]>, start = fromBlock): Promise<T[]> =>

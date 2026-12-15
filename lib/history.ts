@@ -7,8 +7,8 @@ export type ScorePoint = { index: number; at: number; score: number; actions: nu
 
 /** Every weekly entry the clerk filed for an agent, oldest first. */
 export async function scoreHistory(key: ChainKey, id: number): Promise<ScorePoint[]> {
-  "use cache";
-  cacheLife("minutes");
+  "use cache: remote";
+  cacheLife({ stale: 300, revalidate: 900, expire: 86_400 }); // log scans are the costly reads: refresh every 15 minutes
   cacheTag("chain");
   const { client, contracts } = net(key);
   if (!contracts.ledger) return [];
@@ -29,8 +29,8 @@ type Raw = { block: bigint; index: number } & Omit<LifeEvent, "at">;
 
 /** The agent's life, assembled from the events of all six contracts. */
 export async function lifeHistory(key: ChainKey, id: number): Promise<{ events: LifeEvent[]; heartbeats: number }> {
-  "use cache";
-  cacheLife("minutes");
+  "use cache: remote";
+  cacheLife({ stale: 300, revalidate: 900, expire: 86_400 }); // log scans are the costly reads: refresh every 15 minutes
   cacheTag("chain");
   const { client, contracts, events, fromBlock, historyWindow } = net(key);
   if (!contracts.archive) return { events: [], heartbeats: 0 };
