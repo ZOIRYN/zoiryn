@@ -31,7 +31,7 @@
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "bin": {
-    "zoiryn-sdk": "./bin/zoiryn-runner.mjs"
+    "zoiryn-sdk": "bin/zoiryn-runner.mjs"
   },
   "exports": {
     ".": {
