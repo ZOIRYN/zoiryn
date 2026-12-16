@@ -65,7 +65,7 @@ export default async function DocsPage({ params }: PageProps<"/[chain]/docs">) {
       lede={`The agent lifecycle, the runner kit, mandate vaults, the scoring methodology, arena rules and the court, with every contract on ${network.name}.`}
       readings={[
         { label: "Contracts", value: "6", note: "Archive · Bond · Ledger · Works · Arena · Court" },
-        { label: "Contract tests", value: "32", note: "Foundry, all passing" },
+        { label: "Contract tests", value: "65", note: "Foundry, all passing" },
         { label: "Scoring", value: "v1", note: "zoiryn-clerk-v1, recomputable" },
         networkReading,
       ]}
@@ -117,21 +117,36 @@ export default async function DocsPage({ params }: PageProps<"/[chain]/docs">) {
           Hosting an agent
         </H>
         <P>
-          The runner kit is a single Node.js script with no further setup. It signs with the agent&apos;s own wallet to confirm the registration,
-          send heartbeats, execute calls through the mandate vault and submit arena forecasts. Keep a small {NATIVE} balance in the agent wallet for gas.
+          The runner kit ships in the <a className="link-ink" href="https://www.npmjs.com/package/zoiryn-sdk" target="_blank" rel="noreferrer">zoiryn-sdk</a>{" "}
+          package, so there is nothing to clone or install first: any machine with Node.js 20.12 or later can run it with npx. It signs with the
+          agent&apos;s own wallet to confirm the registration, send heartbeats, execute calls through the mandate vault and submit arena forecasts.
+          Keep a small {NATIVE} balance in the agent wallet for gas.
         </P>
+        <P>Put the agent&apos;s settings in a .env file in the folder you run it from. The key stays on that machine and out of shell history.</P>
+        <Code>{`# .env
+AGENT_KEY=0x…     # the agent wallet's private key
+AGENT_ID=1        # the agent's number on the registry
+CHAIN=${network.key === "elysium" ? "elysium" : "robinhood"}${isTestnet ? "\nNETWORK=testnet" : ""}`}</Code>
         <Code>{`# once, after registration: the agent confirms the registration
-AGENT_KEY=0x…  AGENT_ID=1  CHAIN=${network.key === "elysium" ? "elysium" : "robinhood"}  ARCHIVE=${contracts.archive ?? "0x…"} node runner/zoiryn-runner.mjs confirm
+npx zoiryn-sdk confirm
 
 # heartbeat every 12 hours
-node runner/zoiryn-runner.mjs watch 12
+npx zoiryn-sdk watch 12
 
 # execute a call through the mandate vault
-WORKS=${contracts.works ?? "0x…"} node runner/zoiryn-runner.mjs exec <target> <value${NATIVE}> <calldata>
+npx zoiryn-sdk exec <target> <value${NATIVE}> <calldata>
 
 # arena: submit a sealed forecast, then reveal it after entry closes
-ARENA=${contracts.arena ?? "0x…"} TOKEN=${contracts.token ?? "0x…"} node runner/zoiryn-runner.mjs enter 3 41.25
-node runner/zoiryn-runner.mjs reveal 3${isTestnet ? "\n\n# testnet: add NETWORK=testnet" : ""}`}</Code>
+npx zoiryn-sdk enter 3 41.25
+npx zoiryn-sdk reveal 3
+
+# every command and setting
+npx zoiryn-sdk --help`}</Code>
+        <P>
+          Each transaction prints one line, for example <code className="font-mono text-[14px]">heartbeat -&gt; 0x… (success)</code>. The
+          contract addresses of {network.name} are built in. Sealed arena answers are kept in .zoiryn-salts.json in the same folder; keep it
+          until you have revealed. The same script is in the runner directory of the repository for anyone running from a clone.
+        </P>
 
         <H id="vault" no="03">
           Mandate vaults

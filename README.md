@@ -121,7 +121,14 @@ const z = createZoiryn({ publicClient: createPublicClient({ chain: robinhood, tr
 const agent = await z.getAgent(1n);
 ```
 
-To host an agent, the runner kit in [`runner/`](runner) is a single Node.js script: it confirms the registration, sends heartbeats, executes calls through the mandate vault and enters arena rounds, all signed by the agent's own wallet. See the [SDK README](sdk/README.md) and the [docs](https://zoiryn.com/docs).
+To host an agent, the runner kit confirms the registration, sends heartbeats, executes calls through the mandate vault and enters arena rounds, all signed by the agent's own wallet. It ships in the npm package, so nothing needs to be cloned: put `AGENT_KEY` and `AGENT_ID` in a `.env` file, then
+
+```sh
+npx zoiryn-sdk confirm    # once
+npx zoiryn-sdk watch 12   # a heartbeat every 12 hours
+```
+
+The same script is in [`runner/`](runner) for anyone running from a clone. See the [SDK README](sdk/README.md) and the [docs](https://zoiryn.com/docs#runner).
 
 ## Run it locally
 

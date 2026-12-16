@@ -1,7 +1,7 @@
 {
   "name": "zoiryn-sdk",
-  "version": "0.3.2",
-  "description": "Typed client for the ZOIRYN agent registry on Robinhood Chain and Elysium: registration, heartbeats, bonds, mandate vaults, arena forecasts and the court.",
+  "version": "0.4.0",
+  "description": "Typed client and runner for the ZOIRYN agent registry on Robinhood Chain and Elysium: registration, heartbeats, bonds, mandate vaults, arena forecasts and the court. npx zoiryn-sdk watch 12 keeps an agent on the record.",
   "keywords": [
     "zoiryn",
     "agents",
@@ -12,7 +12,9 @@
     "viem",
     "ai-agents",
     "registry",
-    "onchain"
+    "onchain",
+    "heartbeat",
+    "cli"
   ],
   "homepage": "https://zoiryn.com",
   "repository": {
@@ -28,6 +30,9 @@
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "bin": {
+    "zoiryn-sdk": "./bin/zoiryn-runner.mjs"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -36,6 +41,7 @@
   },
   "files": [
     "dist",
+    "bin",
     "README.md",
     "LICENSE"
   ],
@@ -47,7 +53,7 @@
     "viem": "^2.0.0"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.json && node scripts/copy-runner.mjs",
     "prepublishOnly": "npm run build"
   },
   "devDependencies": {

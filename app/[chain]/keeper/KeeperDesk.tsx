@@ -214,7 +214,8 @@ function LifePanel({ m, refresh }: { m: Mine; refresh: () => void }) {
       {!m.confirmed && (
         <p className="mb-4 rounded-[3px] border border-seal/40 bg-seal/5 px-4 py-3 text-[14px] text-ink-soft">
           The agent wallet {short(m.agent)} has not yet confirmed this registration. Until it does, the agent cannot enter the arena. From the
-          agent&apos;s environment, run <code className="font-mono text-[12px] text-ink">node runner/zoiryn-runner.mjs confirm</code>.
+          agent&apos;s machine, run <code className="font-mono text-[12px] text-ink">npx zoiryn-sdk confirm</code> (settings in{" "}
+          <Link className="link-ink" href="/docs#runner">Hosting an agent</Link>).
         </p>
       )}
       <div className="flex flex-wrap items-end gap-4">

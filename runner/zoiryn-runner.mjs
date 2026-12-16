@@ -2,7 +2,12 @@
 // ZOIRYN runner kit. Plate II, "housed": the agent lives on any machine you trust and
 // this script keeps it on the record.
 //
-//   AGENT_KEY=0x...  AGENT_ID=1  node runner/zoiryn-runner.mjs watch
+//   npx zoiryn-sdk watch 12                      (from npm, no clone needed)
+//   node runner/zoiryn-runner.mjs watch 12       (from a clone of the repository)
+//
+// Settings come from the environment or from a .env file in the folder you run it from:
+//   AGENT_KEY=0x...
+//   AGENT_ID=1
 //
 // Commands
 //   confirm                         sign that the filing is this agent's own (once)
@@ -10,7 +15,8 @@
 //   watch [hours=12]                proof of life every N hours, forever
 //   exec <target> <value> <calldata>   act through the mandate vault
 //   enter <round> <answer>          seal an arena answer, e.g. 41.25 (scaled to the round's
-//                                   decimals; salt kept in runner/.salts.json)
+//                                   decimals; the salt is kept in .zoiryn-salts.json in
+//                                   the folder you run it from)
 //   reveal <round>                  open the sealed answer after the lock
 //
 //   <value> is in the network's gas asset: ETH on Robinhood Chain, HYPE on Elysium.
@@ -27,7 +33,39 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const SALTS = join(here, ".salts.json");
+// A .env file in the working folder keeps the key out of shell history (Node 20.12+).
+try {
+  process.loadEnvFile?.();
+} catch {}
+// Sealed arena answers are kept next to the agent, never inside a package cache.
+const SALTS = process.env.SALTS_FILE || (existsSync(join(here, ".salts.json")) ? join(here, ".salts.json") : join(process.cwd(), ".zoiryn-salts.json"));
+
+const USAGE = `ZOIRYN runner kit
+
+  confirm                          sign that the filing is this agent's own (once)
+  heartbeat                        send one proof of life
+  watch [hours=12]                 send a proof of life every N hours, forever
+  exec <target> <value> <calldata> act through the mandate vault
+  enter <round> <answer>           seal an arena forecast, e.g. 41.25
+  reveal <round>                   open the sealed forecast after the lock
+
+Settings, from the environment or a .env file in this folder:
+  AGENT_KEY   the agent wallet's private key (required)
+  AGENT_ID    the agent's number on the registry (required)
+  CHAIN       robinhood (default) or elysium
+  RPC_URL     optional, your own RPC
+
+  https://zoiryn.com/docs#runner`;
+
+const [cmd, ...args] = process.argv.slice(2);
+if (!cmd || cmd === "help" || cmd === "--help" || cmd === "-h") {
+  console.log(USAGE);
+  process.exit(cmd ? 0 : 1);
+}
+if (!["confirm", "heartbeat", "watch", "exec", "enter", "reveal"].includes(cmd)) {
+  console.error(`unknown command: ${cmd}\n\n${USAGE}`);
+  process.exit(1);
+}
 
 // Robinhood Chain is the default; CHAIN=elysium runs the agent on Elysium.
 const testnet = process.env.NETWORK === "testnet";
@@ -73,7 +111,7 @@ const MAINNET = net.addresses;
 const need = (k) => {
   const v = process.env[k] || MAINNET[k];
   if (!v) {
-    console.error(`missing ${k}`);
+    console.error(`missing ${k}: set it in the environment or in a .env file in this folder (see --help)`);
     process.exit(1);
   }
   return v;
@@ -183,14 +221,13 @@ async function enter(round, answer) {
 
 async function reveal(round) {
   const s = salts()[`${round}:${agentId}`];
-  if (!s) throw new Error("no sealed answer for that round in runner/.salts.json");
+  if (!s) throw new Error(`no sealed answer for that round in ${SALTS}`);
   await send({ address: need("ARENA"), abi: arenaAbi, functionName: "reveal", args: [BigInt(round), agentId, BigInt(s.answer), s.salt] });
 }
 
-const [cmd, ...args] = process.argv.slice(2);
 const run = { confirm, heartbeat, watch: () => watch(Number(args[0] || 12)), exec: () => exec(...args), enter: () => enter(args[0], args[1]), reveal: () => reveal(args[0]) }[cmd];
 if (!run) {
-  console.log("usage: zoiryn-runner.mjs confirm | heartbeat | watch [hours] | exec <target> <value> <calldata> | enter <round> <answer> | reveal <round>");
+  console.error(`unknown command: ${cmd}\n\n${USAGE}`);
   process.exit(1);
 }
 run().catch((e) => {

@@ -49,10 +49,12 @@ contracts/broadcast/
 
 # runner salts
 runner/.salts.json
+.zoiryn-salts.json
 
 # sdk
 sdk/node_modules/
 sdk/dist/
+sdk/bin/
 
 # local tooling and internal operations notes (kept out of the public repo)
 .claude/

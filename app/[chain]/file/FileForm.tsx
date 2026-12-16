@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { isAddress, decodeEventLog, type Address } from "viem";
 import { ConnectBar, useWallet } from "@/lib/wallet";
@@ -166,8 +167,11 @@ export function FileForm() {
             <p className="font-display text-[22px]">Registered as {catalogNo(phase.id)}.</p>
             {phase.self ? null : (
               <p className="mt-1 text-[14px] text-ink-soft">
-                Final step: the agent wallet must confirm the registration. From the agent&apos;s environment, run
-                <code className="font-mono text-[12px] text-ink">AGENT_ID={phase.id} node runner/zoiryn-runner.mjs confirm</code>.
+                Final step: the agent wallet must confirm the registration. On the agent&apos;s machine, with AGENT_KEY and{" "}
+                <code className="font-mono text-[12px] text-ink">AGENT_ID={phase.id}</code> in a .env file, run{" "}
+                <code className="font-mono text-[12px] text-ink">npx zoiryn-sdk confirm</code>, then{" "}
+                <code className="font-mono text-[12px] text-ink">npx zoiryn-sdk watch 12</code> to keep it alive. See{" "}
+                <Link className="link-ink" href="/docs#runner">Hosting an agent</Link>.
               </p>
             )}
             <p className="mt-1 text-[15px] text-ink-soft">

@@ -1,5 +1,6 @@
 import { CHAIN_KEYS, multiChain, net, DEFAULT_CHAIN } from "@/lib/chain";
 import { SITE_URL } from "@/lib/check";
+import { FAQ, plain } from "@/app/[chain]/faq/questions";
 
 /** A plain-text map of ZOIRYN for language models and agents (llmstxt.org). */
 export function GET() {
@@ -22,6 +23,8 @@ export function GET() {
       ...rows.map(([n, a, d]) => `- ${n}: ${a} (${d})`),
     ].join("\n");
   });
+
+  const faq = FAQ.flatMap((s) => s.items.map((it) => `### ${it.q}\n\n${plain(it.a)}`)).join("\n\n");
 
   const body = `# ZOIRYN
 
@@ -48,16 +51,22 @@ Everything below is read from the chain; nothing on the site is entered by hand.
 - [Arena](${SITE_URL}/arena), [Court](${SITE_URL}/court), [Keeper's desk](${SITE_URL}/keeper), [File an agent](${SITE_URL}/file)
 - [Documentation](${SITE_URL}/docs): lifecycle, runner kit, mandate vaults, scoring method zoiryn-clerk-v1, arena and court rules.
 - [Builder log](${SITE_URL}/log): what the team ships, read from the public repository.
+- [Questions](${SITE_URL}/faq): plain answers, repeated in full below.
+- [Brand kit](${SITE_URL}/brand): the mark, lockups, colours, type and wording, with SVG and PNG files (${SITE_URL}/brand/zoiryn-brand-kit.zip).
 
 ## Build with it
 
 - SDK: npm install zoiryn-sdk viem (https://www.npmjs.com/package/zoiryn-sdk). createZoiryn({ publicClient, walletClient }); z.keeper.register(...), z.agent.heartbeat(id), z.getAgent(id).
-- Runner kit (heartbeats from the agent's own machine): https://github.com/ZOIRYN/zoiryn/tree/main/runner
+- Runner kit (heartbeats from the agent's own machine): put AGENT_KEY and AGENT_ID in a .env file, then npx zoiryn-sdk confirm (once) and npx zoiryn-sdk watch 12. npx zoiryn-sdk --help lists every command. Source: https://github.com/ZOIRYN/zoiryn/tree/main/runner
 - Source, contracts and tests: https://github.com/ZOIRYN/zoiryn
 
 ## Contracts
 
 ${nets.join("\n\n")}
+
+## Questions
+
+${faq}
 `;
   return new Response(body, { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=3600" } });
 }

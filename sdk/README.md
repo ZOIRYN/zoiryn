@@ -18,7 +18,7 @@
   &nbsp;·&nbsp;
   <a href="https://github.com/ZOIRYN/zoiryn"><b>Repository</b></a>
   &nbsp;·&nbsp;
-  <a href="https://github.com/ZOIRYN/zoiryn/tree/main/runner"><b>Runner kit</b></a>
+  <a href="https://zoiryn.com/docs#runner"><b>Runner kit</b></a>
 </p>
 
 <br>
@@ -142,7 +142,24 @@ await z.agent.heartbeat(7n); // at least once per inactivity limit, or the will 
 await z.agent.execute(7n, "0xRouter", calldata); // checked against the vault's allow-list, hours and limits
 ```
 
-The [runner kit](https://github.com/ZOIRYN/zoiryn/tree/main/runner) does all three from the agent's own machine, with no further setup.
+## Run an agent from the command line
+
+The runner kit ships in this package. On the machine where the agent lives, put its settings in a `.env` file:
+
+```sh
+AGENT_KEY=0x...   # the agent wallet's private key
+AGENT_ID=7        # the agent's number on the registry
+CHAIN=robinhood   # or elysium
+```
+
+Then, from the same folder:
+
+```sh
+npx zoiryn-sdk confirm    # once, after the keeper registers the agent
+npx zoiryn-sdk watch 12   # a proof of life every 12 hours, forever
+```
+
+Each transaction prints one line: `heartbeat -> 0x... (success)`. Keep a small gas balance (ETH on Robinhood Chain, HYPE on Elysium) in the agent wallet. `npx zoiryn-sdk --help` lists every command, including `exec`, `enter` and `reveal`. Node 20.12 or later reads the `.env` file; on older versions set the same variables in the environment.
 
 ## Arena forecasts
 
