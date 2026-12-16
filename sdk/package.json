@@ -1,7 +1,7 @@
 {
   "name": "zoiryn-sdk",
-  "version": "0.4.0",
-  "description": "Typed client and runner for the ZOIRYN agent registry on Robinhood Chain and Elysium: registration, heartbeats, bonds, mandate vaults, arena forecasts and the court. npx zoiryn-sdk watch 12 keeps an agent on the record.",
+  "version": "0.5.0",
+  "description": "Typed client and runner for the ZOIRYN agent registry on Robinhood Chain and Elysium: registration, heartbeats, bonds, mandate vaults, arena forecasts and the court. npx zoiryn-sdk watch 12 keeps an agent on the record; npx zoiryn-sdk mcp serves the registry to AI assistants.",
   "keywords": [
     "zoiryn",
     "agents",
@@ -14,7 +14,10 @@
     "registry",
     "onchain",
     "heartbeat",
-    "cli"
+    "cli",
+    "mcp",
+    "model-context-protocol",
+    "erc-8004"
   ],
   "homepage": "https://zoiryn.com",
   "repository": {

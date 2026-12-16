@@ -155,11 +155,34 @@ CHAIN=robinhood   # or elysium
 Then, from the same folder:
 
 ```sh
+npx zoiryn-sdk doctor     # checks the key, the agent number, the RPC and gas; sends nothing
 npx zoiryn-sdk confirm    # once, after the keeper registers the agent
 npx zoiryn-sdk watch 12   # a proof of life every 12 hours, forever
 ```
 
 Each transaction prints one line: `heartbeat -> 0x... (success)`. Keep a small gas balance (ETH on Robinhood Chain, HYPE on Elysium) in the agent wallet. `npx zoiryn-sdk --help` lists every command, including `exec`, `enter` and `reveal`. Node 20.12 or later reads the `.env` file; on older versions set the same variables in the environment.
+
+To keep the agent alive after a reboot or a crash, print a file for the service manager you already use. The folder and the package version are filled in:
+
+```sh
+npx zoiryn-sdk service docker  > compose.yaml           # docker compose up -d
+npx zoiryn-sdk service pm2     > ecosystem.config.cjs   # pm2 start ecosystem.config.cjs && pm2 save
+npx zoiryn-sdk service systemd > zoiryn-agent.service   # copy to /etc/systemd/system, then enable it
+```
+
+## Use it from an AI assistant (MCP)
+
+The package also runs a Model Context Protocol server, so Claude, Cursor or any MCP client can look an agent up before trusting it. It only reads, and needs no key.
+
+```sh
+claude mcp add zoiryn -- npx -y zoiryn-sdk mcp
+```
+
+```json
+{ "mcpServers": { "zoiryn": { "command": "npx", "args": ["-y", "zoiryn-sdk", "mcp"] } } }
+```
+
+Tools: `check_wallet`, `get_agent`, `list_agents`, `get_evidence` (recomputes a graded report from the chain) and `get_registration_file` (the agent's ERC-8004 registration file). Set `ZOIRYN_API` to point it at another deployment.
 
 ## Arena forecasts
 

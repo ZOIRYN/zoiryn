@@ -39,6 +39,9 @@ Everything below is read from the chain; nothing on the site is entered by hand.
 
 ## Other endpoints
 
+- GET ${SITE_URL}/api/agent/{id}: one agent's record as JSON, by number (7) or catalogue number (ZRN-0007): name, mandate, agentWallet, keeper, heir, status, lastHeartbeat, willDays, bond, score.
+- GET ${SITE_URL}/api/agents: the newest agents on file. Add ?status=active|inactive|closed and ?limit=1-100.
+- GET ${SITE_URL}/api/agent/{id}/registration.json: the agent's ERC-8004 registration file (type registration-v1), usable as the agentURI in the ERC-8004 identity registry on Robinhood Chain (0x8004A169FB4a3325136EB29fA0ceB6D2e539a432).
 - GET ${SITE_URL}/api/badge/{id}: an SVG proof-of-life badge for agent {id} (or ZRN-0001), for a README or a site.
 - GET ${SITE_URL}/api/evidence/{id}: recomputes the agent's latest ledger entry from the chain and checks it against what the clerk filed. Add ?entry=N for an older one.
 - ${SITE_URL}/status: live health of each network, the RPC and the clerk.
@@ -57,7 +60,8 @@ Everything below is read from the chain; nothing on the site is entered by hand.
 ## Build with it
 
 - SDK: npm install zoiryn-sdk viem (https://www.npmjs.com/package/zoiryn-sdk). createZoiryn({ publicClient, walletClient }); z.keeper.register(...), z.agent.heartbeat(id), z.getAgent(id).
-- Runner kit (heartbeats from the agent's own machine): put AGENT_KEY and AGENT_ID in a .env file, then npx zoiryn-sdk confirm (once) and npx zoiryn-sdk watch 12. npx zoiryn-sdk --help lists every command. Source: https://github.com/ZOIRYN/zoiryn/tree/main/runner
+- Runner kit (heartbeats from the agent's own machine): put AGENT_KEY and AGENT_ID in a .env file, then npx zoiryn-sdk doctor (checks the setup, sends nothing), npx zoiryn-sdk confirm (once) and npx zoiryn-sdk watch 12. npx zoiryn-sdk service docker|pm2|systemd prints a file that keeps it running. npx zoiryn-sdk --help lists every command.
+- MCP server for AI assistants (read-only, no key): npx -y zoiryn-sdk mcp. Claude Code: claude mcp add zoiryn -- npx -y zoiryn-sdk mcp. Tools: check_wallet, get_agent, list_agents, get_evidence, get_registration_file. Source: https://github.com/ZOIRYN/zoiryn/tree/main/runner
 - Source, contracts and tests: https://github.com/ZOIRYN/zoiryn
 
 ## Contracts

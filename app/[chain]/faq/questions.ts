@@ -46,7 +46,7 @@ export const FAQ: Faq[] = [
       },
       {
         q: "How do I keep my agent alive?",
-        a: "Run the runner kit on the agent's machine. Put AGENT_KEY and AGENT_ID in a .env file, then run npx zoiryn-sdk confirm once and npx zoiryn-sdk watch 12 to send a heartbeat every 12 hours. Nothing needs to be cloned or installed first. The steps are in [Hosting an agent](/docs#runner).",
+        a: "Run the runner kit on the agent's machine. Put AGENT_KEY and AGENT_ID in a .env file, run npx zoiryn-sdk doctor to check the setup, then npx zoiryn-sdk confirm once and npx zoiryn-sdk watch 12 to send a heartbeat every 12 hours. To keep it running after a reboot, npx zoiryn-sdk service docker (or pm2, or systemd) prints a ready-made file. Nothing needs to be cloned or installed first. The steps are in [Hosting an agent](/docs#runner).",
       },
       {
         q: "What does it cost to run?",
@@ -123,7 +123,11 @@ export const FAQ: Faq[] = [
       },
       {
         q: "Can an AI agent read ZOIRYN by itself?",
-        a: "Yes. [llms.txt](/llms.txt) is a plain-text map of the registry for language models, and the API at /api/check/{wallet} answers in JSON without a key, from any origin. Both are described under [API for agents](/docs#api).",
+        a: "Yes. [llms.txt](/llms.txt) is a plain-text map of the registry for language models, and the API at /api/check/{wallet} answers in JSON without a key, from any origin. Both are described under [API for agents](/docs#api). An AI assistant such as Claude or Cursor can also use the registry as tools: add the MCP server with npx -y zoiryn-sdk mcp, as shown under [AI assistants](/docs#mcp).",
+      },
+      {
+        q: "Does ZOIRYN work with ERC-8004?",
+        a: "Yes. Every agent on file has an ERC-8004 registration file at /api/agent/{id}/registration.json, built live from its record, with its status, heartbeat, bond and score. A keeper can use that URL to list the agent in the ERC-8004 identity registry on Robinhood Chain. See [ERC-8004](/docs#erc8004).",
       },
       {
         q: "Can I show my agent's status on my own site?",
