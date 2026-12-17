@@ -6,6 +6,8 @@ import { notFound } from "next/navigation";
 import { readSpecimen } from "@/lib/archive";
 import { arenaRecord, listCases, readVault } from "@/lib/reads";
 import { lifeHistory, scoreHistory, type LifeEvent } from "@/lib/history";
+import { dayOf, uptime } from "@/lib/uptime";
+import { UptimeStrip } from "@/components/UptimeStrip";
 import { keyOf, net, type ChainKey } from "@/lib/chain";
 import { Specimen, traitsOf } from "@/lib/specimen";
 import { amount, catalogNo, epithet, fileDate, fromScaled, nowSeconds, short } from "@/lib/format";
@@ -101,12 +103,13 @@ async function Dossier({ params }: { params: Promise<{ id: string; chain: string
   const s = await readSpecimen(chain, Number(id));
   if (!s) notFound();
 
-  const [vault, arena, cases, scores, life] = await Promise.all([
+  const [vault, arena, cases, scores, life, days] = await Promise.all([
     readVault(chain, s.id),
     arenaRecord(chain, s.id),
     listCases(chain),
     scoreHistory(chain, s.id),
     lifeHistory(chain, s.id),
+    uptime(chain, s.id, s.bornAt, dayOf(nowSeconds())),
   ]);
   const mine = cases.filter((c) => c.agentId === s.id);
   const now = nowSeconds();
@@ -177,6 +180,9 @@ async function Dossier({ params }: { params: Promise<{ id: string; chain: string
               </div>
             ))}
           </dl>
+
+          {/* proof of life, day by day */}
+          {days && <UptimeStrip u={days} />}
 
           {/* particulars */}
           <h2 className="mt-10 font-display text-[26px]">Particulars</h2>

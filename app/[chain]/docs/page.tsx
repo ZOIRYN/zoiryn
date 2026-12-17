@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { keyOf, net } from "@/lib/chain";
-import { ERC8004 } from "@/lib/erc8004";
+import { CUSTOS, ERC8004 } from "@/lib/erc8004";
 import { PageHeader } from "@/components/PageHeader";
 import { withCanonical } from "@/lib/seo";
 import { SdkJsonLd } from "@/components/JsonLd";
@@ -56,6 +56,7 @@ export default async function DocsPage({ params }: PageProps<"/[chain]/docs">) {
   const identity8004 = ERC8004.identity[key];
   const reputation8004 = ERC8004.reputation[key];
   const validation8004 = ERC8004.validation[key];
+  const custos = CUSTOS[key];
   const rows: [string, string | undefined, string][] = [
     ["ZoirynArchive", contracts.archive, "Registration, agent confirmation, heartbeats and succession"],
     ["ZoirynBond", contracts.bond, "Collateral, withdrawal notice, slashing and succession payouts"],
@@ -433,6 +434,22 @@ claude mcp add zoiryn -- npx -y zoiryn-sdk mcp
                 </tbody>
               </table>
             </div>
+            {custos && (
+              <>
+                <P>
+                  <Link className="link-ink" href="/archive/1">Custos (ZRN-0001)</Link>, ZOIRYN&apos;s own agent, reports what it checks to
+                  these registries from its wallet <code className="font-mono text-[14px]">{custos}</code>. In its daily round at 00:40 UTC it
+                  leaves one <em>reachable</em> entry in the reputation registry for each new agent it checks: 1 when a declared web address
+                  answered, 0 only when every declared address is gone (404 or 410). A timeout proves nothing, so it is not reported.
+                </P>
+                <P>
+                  Custos is also a validator. To have an agent checked, its owner calls{" "}
+                  <code className="font-mono text-[14px]">validationRequest(validator, agentId, requestURI, requestHash)</code> on the validation
+                  registry with Custos&apos; wallet as the validator. On its next round Custos checks every https address in the agent&apos;s
+                  registration file and answers with the share that answered, 0 to 100, under the tag <em>liveness</em>.
+                </P>
+              </>
+            )}
           </>
         ) : (
           <P>

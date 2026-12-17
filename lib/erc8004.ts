@@ -20,6 +20,43 @@ export const ERC8004 = {
   } as Partial<Record<ChainKey, Address>>,
 };
 
+/** Custos, ZRN-0001: ZOIRYN's own agent, which reports what it checks to the shared registries. */
+export const CUSTOS: Partial<Record<ChainKey, Address>> = {
+  robinhood: "0x8F66D85df46933fED31A4B1Fe9cc37Ccd1f67EA6",
+};
+
+export const reputationAbi = [
+  {
+    type: "function", name: "giveFeedback", stateMutability: "nonpayable",
+    inputs: [
+      { name: "agentId", type: "uint256" }, { name: "value", type: "int128" }, { name: "valueDecimals", type: "uint8" },
+      { name: "tag1", type: "string" }, { name: "tag2", type: "string" }, { name: "endpoint", type: "string" },
+      { name: "feedbackURI", type: "string" }, { name: "feedbackHash", type: "bytes32" },
+    ],
+    outputs: [],
+  },
+  { type: "function", name: "getLastIndex", stateMutability: "view", inputs: [{ name: "agentId", type: "uint256" }, { name: "clientAddress", type: "address" }], outputs: [{ type: "uint64" }] },
+] as const;
+
+export const validationAbi = [
+  { type: "function", name: "getValidatorRequests", stateMutability: "view", inputs: [{ name: "validatorAddress", type: "address" }], outputs: [{ type: "bytes32[]" }] },
+  {
+    type: "function", name: "getValidationStatus", stateMutability: "view", inputs: [{ name: "requestHash", type: "bytes32" }],
+    outputs: [
+      { name: "validatorAddress", type: "address" }, { name: "agentId", type: "uint256" }, { name: "response", type: "uint8" },
+      { name: "responseHash", type: "bytes32" }, { name: "tag", type: "string" }, { name: "lastUpdate", type: "uint256" },
+    ],
+  },
+  {
+    type: "function", name: "validationResponse", stateMutability: "nonpayable",
+    inputs: [
+      { name: "requestHash", type: "bytes32" }, { name: "response", type: "uint8" }, { name: "responseURI", type: "string" },
+      { name: "responseHash", type: "bytes32" }, { name: "tag", type: "string" },
+    ],
+    outputs: [],
+  },
+] as const;
+
 const identityAbi = [
   { type: "function", name: "ownerOf", stateMutability: "view", inputs: [{ name: "agentId", type: "uint256" }], outputs: [{ type: "address" }] },
   { type: "function", name: "getAgentWallet", stateMutability: "view", inputs: [{ name: "agentId", type: "uint256" }], outputs: [{ type: "address" }] },
