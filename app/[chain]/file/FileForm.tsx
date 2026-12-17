@@ -8,19 +8,20 @@ import { archiveAbi } from "@/lib/chain";
 import { useNet } from "@/lib/net-client";
 import { Specimen, traitsOf } from "@/lib/specimen";
 import { catalogNo, epithet } from "@/lib/format";
+import type { Prefill } from "@/lib/field";
 
 type Phase = { kind: "idle" } | { kind: "busy"; note: string } | { kind: "done"; id: number; tx: string; self: boolean } | { kind: "error"; note: string };
 
 const field = "w-full border-b border-ink/30 bg-transparent py-2 text-[17px] outline-none transition-colors placeholder:text-ink-faint/80 focus:border-amber";
 
-export function FileForm() {
+export function FileForm({ prefill, missing }: { prefill?: Prefill; missing?: number } = {}) {
   const n = useNet();
   const { client, contracts, chain, network, explorer } = n;
   const { getWallet, connect, account: account0 } = useWallet();
-  const [name, setName] = useState("");
+  const [name, setName] = useState(prefill?.name ?? "");
   const [model, setModel] = useState("");
-  const [mandate, setMandate] = useState("");
-  const [agent, setAgent] = useState("");
+  const [mandate, setMandate] = useState(prefill?.mandate ?? "");
+  const [agent, setAgent] = useState<string>(prefill?.agent ?? "");
   const [heir, setHeir] = useState("");
   const [willDays, setWillDays] = useState(30);
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
@@ -51,7 +52,7 @@ export function FileForm() {
       } catch {
         await wallet.addChain({ chain });
       }
-      const sheet = { name: name.trim(), model: model.trim() || undefined, mandate: mandate.trim() || undefined };
+      const sheet = { name: name.trim(), model: model.trim() || undefined, mandate: mandate.trim() || undefined, erc8004: prefill?.erc8004 };
       const uri = "data:application/json," + encodeURIComponent(JSON.stringify(sheet));
 
       setPhase({ kind: "busy", note: "Confirm the registration in your wallet…" });
@@ -96,6 +97,19 @@ export function FileForm() {
             countersigned by the agent wallet
           </div>
         </div>
+
+        {prefill ? (
+          <div className="border-b border-rule bg-amber/[0.06] px-6 py-4 text-[14px] leading-relaxed text-ink-soft sm:px-10">
+            <span className="font-mono text-[11px] text-amber">Imported from ERC-8004 #{prefill.erc8004}</span>
+            <br />
+            Name, mandate and agent wallet come from its registration file. Check each one: the registry records only what you sign. Its
+            ZOIRYN registration file will list ERC-8004 #{prefill.erc8004} once the keeper or agent wallet holds it.
+          </div>
+        ) : missing ? (
+          <div className="border-b border-rule px-6 py-4 text-[14px] text-seal sm:px-10">
+            ERC-8004 agent #{missing} could not be read, so nothing was filled in.
+          </div>
+        ) : null}
 
         <div className="grid gap-8 px-6 py-8 sm:px-10">
           <label className="block">

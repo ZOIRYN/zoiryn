@@ -2,7 +2,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { formatUnits, type Address } from "viem";
 import { archiveAbi, bondAbi, type ChainKey, ledgerAbi, net } from "./chain";
 
-export type SheetMeta = { name?: string; model?: string; mandate?: string };
+export type SheetMeta = { name?: string; model?: string; mandate?: string; erc8004?: number };
 
 export type SpecimenRecord = {
   id: number;

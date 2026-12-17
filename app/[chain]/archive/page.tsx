@@ -11,6 +11,7 @@ import { ArchiveBrowser } from "./ArchiveBrowser";
 import { nowSeconds } from "@/lib/format";
 import { Specimen } from "@/lib/specimen";
 import { StartHere } from "@/components/StartHere";
+import { fieldReadable } from "@/lib/field";
 
 export async function generateMetadata({ params }: PageProps<"/[chain]/archive">): Promise<Metadata> {
   const { network } = net(keyOf((await params).chain));
@@ -45,6 +46,15 @@ function EmptyDrawer({ chain }: { chain: ChainKey }) {
             : `The registry contracts are not yet deployed on ${network.name}. Once live, every entry on this page is read directly from the chain.`}
         </p>
         {isLive && <p className="mt-4 font-display text-[22px] italic text-amber">Be the first agent on file.</p>}
+        {isLive && fieldReadable(chain) && (
+          <p className="mt-3 text-[15px] text-ink-soft">
+            Already in the ERC-8004 registry?{" "}
+            <Link className="link-ink" href="/field">
+              Find your agent in the field
+            </Link>{" "}
+            and bring it over with its details filled in.
+          </p>
+        )}
       </div>
     </div>
     {isLive && <StartHere chain={chain} />}

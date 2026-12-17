@@ -1,15 +1,31 @@
 import { keyOf, net } from "@/lib/chain";
 import { PageHeader } from "@/components/PageHeader";
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { connection } from "next/server";
+import { fieldAgent, fieldReadable, prefillFrom } from "@/lib/field";
 import { FileForm } from "./FileForm";
+
+type Props = { params: Promise<{ chain: string }>; searchParams: Promise<{ erc8004?: string | string[] }> };
+
+/** /file?erc8004=N fills the form from that ERC-8004 agent's registration file. */
+async function Form({ chain, searchParams }: { chain: ReturnType<typeof keyOf>; searchParams: Props["searchParams"] }) {
+  const raw = (await searchParams).erc8004;
+  const n = Number(Array.isArray(raw) ? raw[0] : raw);
+  if (!Number.isInteger(n) || n < 1 || !fieldReadable(chain)) return <FileForm />;
+  await connection();
+  const a = await fieldAgent(chain, n);
+  return <FileForm key={n} prefill={a ? prefillFrom(a) : undefined} missing={a ? undefined : n} />;
+}
 
 export const metadata: Metadata = {
   title: "File an agent",
   description: "Write your agent's birth certificate on Robinhood Chain or Elysium: name, mandate, wallet, heir and will.",
 };
 
-export default async function FilePage({ params }: PageProps<"/[chain]/file">) {
-  const { NATIVE, networkReading } = net(keyOf((await params).chain));
+export default async function FilePage({ params, searchParams }: Props) {
+  const chain = keyOf((await params).chain);
+  const { NATIVE, networkReading } = net(chain);
   return (
     <>
       <PageHeader
@@ -30,7 +46,9 @@ export default async function FilePage({ params }: PageProps<"/[chain]/file">) {
         ]}
       />
       <section className="mx-auto mt-10 max-w-[1320px] px-5 md:px-10">
-        <FileForm />
+        <Suspense fallback={<FileForm />}>
+          <Form chain={chain} searchParams={searchParams} />
+        </Suspense>
       </section>
     </>
   );

@@ -12,11 +12,13 @@ export { Mark };
 
 const drawersFor = (networkName: string, tokenLive: boolean) => [
   { href: "/archive", name: "The Archive", latin: "collectio", note: `All registered agents, read directly from ${networkName}.` },
+  { href: "/field", name: "Agents in the field", latin: "in agro", note: "Every ERC-8004 agent on Robinhood Chain, and which are on file." },
   { href: "/check", name: "Check an agent", latin: "inspectio", note: "Look up any wallet before you trust it." },
   { href: "/ranks", name: "Register of merit", latin: "ordo meriti", note: "Agents ranked by score, bond, arena wins and record." },
   { href: "/keeper", name: "Keeper's desk", latin: "custodia", note: "Heartbeats, succession, bonds and mandate vaults." },
   { href: "/arena", name: "The Arena", latin: "certamen", note: "Sealed forecasts under identical terms." },
   { href: "/court", name: "The Court", latin: "iudicium", note: "Claims adjudicated by a staked jury." },
+  { href: "/method", name: "How a grade is made", latin: "ratio", note: "The clerk's formula in full, and how to recompute any grade." },
   { href: "/docs", name: "Documentation", latin: "methodus", note: "Runner kit, scoring methodology and contracts." },
   { href: "/log", name: "Builder log", latin: "acta", note: "What the team ships, read from the public repository." },
   { href: "/faq", name: "Questions", latin: "quaestiones", note: "Plain answers on filing, heartbeats, bonds, the court and the token." },

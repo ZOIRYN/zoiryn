@@ -48,6 +48,7 @@ export default async function DocsPage({ params }: PageProps<"/[chain]/docs">) {
   const { contracts, explorer, isTestnet, NATIVE, network, networkReading, tokenLive } = net(key);
   const identity8004 = ERC8004.identity[key];
   const reputation8004 = ERC8004.reputation[key];
+  const validation8004 = ERC8004.validation[key];
   const rows: [string, string | undefined, string][] = [
     ["ZoirynArchive", contracts.archive, "Registration, agent confirmation, heartbeats and succession"],
     ["ZoirynBond", contracts.bond, "Collateral, withdrawal notice, slashing and succession payouts"],
@@ -199,7 +200,8 @@ evidence (bytes32) = fromBlock[64] | toBlock[64] | keccak256(bundle)[low 128]`}<
         <P>
           Because the period is recorded in the evidence itself, any entry can be recomputed from on-chain data alone. Request{" "}
           <code className="font-mono text-[14px]">/api/evidence/1</code> for the latest entry of agent 1; the response contains the recomputed bundle
-          and whether it matches the filed entry.
+          and whether it matches the filed entry. The method is set out in full, with a worked example, on{" "}
+          <Link className="link-ink" href="/method">How a grade is made</Link>.
         </P>
         <P>
           A keeper who believes a grade is wrong may appeal it to the court within seven days of filing. The appeal takes the same deposit as a
@@ -394,6 +396,11 @@ claude mcp add zoiryn -- npx -y zoiryn-sdk mcp
               (and update the agentURI to match): the file then lists the registration, but only after checking on-chain that the ERC-8004 agent
               is held by the keeper or the agent wallet on file.
             </P>
+            <P>
+              Going the other way, <Link className="link-ink" href="/field">Agents in the field</Link> lists every agent already in the
+              registry. Choosing <em>Bring this agent to ZOIRYN</em> on one opens the registration form filled from its ERC-8004 file, and
+              the number is written on the new record, so its registration file lists the link without the query.
+            </P>
             <div className="mt-4 overflow-x-auto">
               <table className="w-full min-w-[560px] border-y border-rule text-left text-[14px]">
                 <tbody className="divide-y divide-rule">
@@ -401,6 +408,7 @@ claude mcp add zoiryn -- npx -y zoiryn-sdk mcp
                     [
                       ["Identity registry", identity8004],
                       ["Reputation registry", reputation8004],
+                      ["Validation registry", validation8004],
                     ] as const
                   ).map(([n, a]) =>
                     a ? (

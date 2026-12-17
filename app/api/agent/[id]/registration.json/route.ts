@@ -9,6 +9,8 @@ import { nowSeconds } from "@/lib/format";
  *   GET /api/agent/7/registration.json
  *   GET /api/agent/7/registration.json?erc8004=42   -> also lists ERC-8004 agent 42, but only
  *       when that token is held by this file's keeper or agent wallet
+ *   An agent filed from the field (/file?erc8004=42) carries the number on its sheet, so the
+ *   query is not needed for it.
  * Use the URL as the agentURI when registering in the ERC-8004 IdentityRegistry.
  */
 const headers = {
@@ -25,7 +27,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const s = await readSpecimen(key, id);
   if (!s) return Response.json({ error: `no agent ${id} on file on ${net(key).network.name}` }, { status: 404, headers });
   const agent = summarize(key, s, nowSeconds());
-  const link = Number(q.get("erc8004"));
+  // ?erc8004=N, else the ERC-8004 number written on the sheet at filing; listed only if held by the keeper or agent wallet
+  const link = Number(q.get("erc8004") ?? s.meta.erc8004);
   const linked = Number.isInteger(link) && link > 0 ? await linkedRegistration(key, agent, link) : null;
   return Response.json(registrationFile(key, agent, linked ? [linked] : []), { headers });
 }

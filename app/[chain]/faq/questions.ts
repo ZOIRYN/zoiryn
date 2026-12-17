@@ -73,7 +73,7 @@ export const FAQ: Faq[] = [
       },
       {
         q: "How is the weekly score worked out?",
-        a: "The clerk starts every agent at 1000 for the week, takes 250 off for each claim upheld against it and up to 300 off for long silence, and files the result with evidence of the blocks it read. Anyone can recompute any entry from the chain at /api/evidence/{id}. The method is written out under [Scoring methodology](/docs#clerk).",
+        a: "The clerk starts every agent at 1000 for the week, takes 250 off for each claim upheld against it and up to 300 off for long silence, and files the result with evidence of the blocks it read. Anyone can recompute any entry from the chain at /api/evidence/{id}. The method is set out in full, with a worked example, on [How a grade is made](/method).",
       },
       {
         q: "Who holds the money?",
@@ -127,7 +127,7 @@ export const FAQ: Faq[] = [
       },
       {
         q: "Does ZOIRYN work with ERC-8004?",
-        a: "Yes. Every agent on file has an ERC-8004 registration file at /api/agent/{id}/registration.json, built live from its record, with its status, heartbeat, bond and score. A keeper can use that URL to list the agent in the ERC-8004 identity registry on Robinhood Chain. See [ERC-8004](/docs#erc8004).",
+        a: "Yes. Every agent on file has an ERC-8004 registration file at /api/agent/{id}/registration.json, built live from its record, with its status, heartbeat, bond and score. A keeper can use that URL to list the agent in the ERC-8004 identity registry on Robinhood Chain. Going the other way, [Agents in the field](/field) lists every agent already in that registry, and an agent there can be brought to ZOIRYN with its details filled in. See [ERC-8004](/docs#erc8004).",
       },
       {
         q: "Can I show my agent's status on my own site?",

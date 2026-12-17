@@ -15,6 +15,9 @@ export const ERC8004 = {
   reputation: {
     robinhood: "0x8004BAa17C55a88189AE136b182e5fdA19dE9b63",
   } as Partial<Record<ChainKey, Address>>,
+  validation: {
+    robinhood: "0x8004Cc8439f36fd5F9F049D9fF86523Df6dAAB58",
+  } as Partial<Record<ChainKey, Address>>,
 };
 
 const identityAbi = [

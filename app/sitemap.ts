@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { archiveCount } from "@/lib/archive";
 import { CHAIN_KEYS, multiChain, net, DEFAULT_CHAIN } from "@/lib/chain";
+import { fieldReadable } from "@/lib/field";
 
 const base = (process.env.NEXT_PUBLIC_SITE_URL || "https://zoiryn.com").replace(/\/$/, "");
 
@@ -23,9 +24,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       { url: url("/faq"), changeFrequency: "monthly", priority: 0.7 * weight },
       { url: url("/brand"), changeFrequency: "yearly", priority: 0.3 * weight },
       { url: url("/check"), changeFrequency: "monthly", priority: 0.7 * weight },
+      { url: url("/method"), changeFrequency: "monthly", priority: 0.7 * weight },
       { url: url("/status"), changeFrequency: "hourly", priority: 0.3 * weight },
       { url: url("/log"), changeFrequency: "daily", priority: 0.5 * weight },
     );
+    if (fieldReadable(key)) pages.push({ url: url("/field"), changeFrequency: "hourly", priority: 0.8 * weight });
     if (tokenLive) pages.push({ url: url("/token"), changeFrequency: "weekly", priority: 0.6 * weight });
     const n = (await archiveCount(key)) ?? 0;
     for (let id = 1; id <= Math.min(n, 5000); id++) {
