@@ -147,6 +147,37 @@ export function specimenSvg(seed: string, { detail = 1, color = "#e9f1f4", size 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="-110 -110 220 220" fill="none" stroke="${color}" stroke-linecap="round">${body}</svg>`;
 }
 
+/** One decimal is finer than the engraving can show at any size it is drawn. */
+const d1 = (n: number) => String(Math.round(n * 10) / 10);
+
+/**
+ * The engraving as a few paths instead of hundreds of elements: one stroked path per line
+ * weight and one filled path for the stipple. Same drawing, a fraction of the markup, which
+ * matters on pages that show dozens of specimens.
+ */
+export function specimenPaths(seed: string, detail = 1) {
+  const strokes = new Map<number, string[]>();
+  const dots: string[] = [];
+  const ring = (cx: number, cy: number, r: number) =>
+    `M${d1(cx - r)} ${d1(cy)}a${d1(r)} ${d1(r)} 0 1 0 ${d1(2 * r)} 0a${d1(r)} ${d1(r)} 0 1 0 ${d1(-2 * r)} 0`;
+  for (const e of specimenShapes(seed, detail)) {
+    if (e.k === "c" && e.fill) {
+      dots.push(ring(e.cx, e.cy, e.r));
+      continue;
+    }
+    const seg =
+      e.k === "c"
+        ? ring(e.cx, e.cy, e.r)
+        : e.k === "l"
+          ? `M${d1(e.x1)} ${d1(e.y1)}L${d1(e.x2)} ${d1(e.y2)}`
+          : "M" + e.points.split(" ").map((pt) => pt.split(",").map((v) => d1(Number(v))).join(" ")).join("L") + "Z";
+    const list = strokes.get(e.w) ?? [];
+    list.push(seg);
+    strokes.set(e.w, list);
+  }
+  return { strokes: [...strokes].map(([w, segs]) => ({ w, d: segs.join("") })), dots: dots.join("") };
+}
+
 export function Specimen({
   seed,
   className,
@@ -158,16 +189,7 @@ export function Specimen({
   detail?: number;
   title?: string;
 }) {
-  const els = specimenShapes(seed, detail).map((e, i) => {
-    if (e.k === "c")
-      return e.fill ? (
-        <circle key={i} cx={e.cx} cy={e.cy} r={e.r} fill="currentColor" stroke="none" />
-      ) : (
-        <circle key={i} cx={e.cx} cy={e.cy} r={e.r} strokeWidth={e.w} />
-      );
-    if (e.k === "l") return <line key={i} x1={e.x1} y1={e.y1} x2={e.x2} y2={e.y2} strokeWidth={e.w} />;
-    return <polygon key={i} points={e.points} strokeWidth={e.w} />;
-  });
+  const { strokes, dots } = specimenPaths(seed, detail);
   return (
     <svg
       viewBox="-110 -110 220 220"
@@ -178,7 +200,10 @@ export function Specimen({
       role="img"
       aria-label={title ?? "Specimen engraving"}
     >
-      {els}
+      {strokes.map((s) => (
+        <path key={s.w} d={s.d} strokeWidth={s.w} />
+      ))}
+      {dots && <path d={dots} fill="currentColor" stroke="none" />}
     </svg>
   );
 }

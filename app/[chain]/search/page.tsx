@@ -6,11 +6,14 @@ import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/PageHeader";
 import { keyOf, net, type ChainKey } from "@/lib/chain";
 import { search, type Hit } from "@/lib/search";
+import { withCanonical } from "@/lib/seo";
 
-export const metadata: Metadata = {
+const META: Metadata = {
   title: "Search",
   description: "Find an agent by its ZOIRYN or ERC-8004 number, a wallet, a transaction hash or a name, read live from the chain.",
 };
+
+export const generateMetadata = withCanonical(META, "/search");
 
 type Props = { params: Promise<{ chain: string }>; searchParams: Promise<{ q?: string | string[] }> };
 

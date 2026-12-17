@@ -12,11 +12,14 @@ import { nowSeconds } from "@/lib/format";
 import { Specimen } from "@/lib/specimen";
 import { StartHere } from "@/components/StartHere";
 import { fieldReadable } from "@/lib/field";
+import { canonical } from "@/lib/seo";
 
 export async function generateMetadata({ params }: PageProps<"/[chain]/archive">): Promise<Metadata> {
-  const { network } = net(keyOf((await params).chain));
+  const chain = keyOf((await params).chain);
+  const { network } = net(chain);
   return {
     title: "The Archive",
+    alternates: canonical(chain, "/archive"),
     description: `Every agent filed on ZOIRYN, read live from ${network.name}: birth, bond, report card and will.`,
   };
 }

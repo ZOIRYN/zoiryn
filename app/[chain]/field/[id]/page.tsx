@@ -10,6 +10,7 @@ import { fieldAgent, fieldReadable, fieldSeed, fileSource, type FieldAgent } fro
 import { Specimen } from "@/lib/specimen";
 import { catalogNo } from "@/lib/format";
 import { probeEndpoint } from "@/lib/probe";
+import { canonical } from "@/lib/seo";
 
 type Props = { params: Promise<{ chain: string; id: string }> };
 
@@ -19,10 +20,14 @@ const idOf = (raw: string) => {
 };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { id } = await params;
+  const { id, chain } = await params;
+  const n = idOf(id);
+  const a = n ? await fieldAgent(keyOf(chain), n).catch(() => null) : null;
+  const name = a?.file?.name;
   return {
-    title: `ERC-8004 agent #${id}`,
-    description: `ERC-8004 agent #${id}: its registration file, wallets and services, read live from the identity registry, and its standing on ZOIRYN.`,
+    title: name ? `${name} · ERC-8004 agent #${n}` : `ERC-8004 agent #${id}`,
+    alternates: canonical(keyOf(chain), `/field/${n ?? id}`),
+    description: `${name ? `${name}, ` : ""}ERC-8004 agent #${id}: its registration file, wallets and services, read live from the identity registry, and its standing on ZOIRYN.`,
   };
 }
 

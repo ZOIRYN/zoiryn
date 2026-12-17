@@ -31,14 +31,13 @@ export async function networkStatus(key: ChainKey): Promise<NetworkStatus> {
   // which RPC is answering: the keyed one first, the public one behind it
   const keyed = serverRpc();
   const probe = (url: string) => timeout(createPublicClient({ chain, transport: http(url, { retryCount: 0 }) }).getBlockNumber(), 5000);
-  let rpc: NetworkStatus["rpc"] = "down";
-  if (keyed && keyed !== publicUrl) {
-    rpc = await probe(keyed).then(() => "primary" as const, () => probe(publicUrl).then(() => "public fallback" as const, () => "down" as const));
-  } else {
-    rpc = await probe(publicUrl).then(() => "public" as const, () => "down" as const);
-  }
+  // every read below is independent, so they go out together
+  const rpcP: Promise<NetworkStatus["rpc"]> =
+    keyed && keyed !== publicUrl
+      ? probe(keyed).then(() => "primary" as const, () => probe(publicUrl).then(() => "public fallback" as const, () => "down" as const))
+      : probe(publicUrl).then(() => "public" as const, () => "down" as const);
 
-  const head = await timeout(client.getBlock(), 8000).then(
+  const headP = timeout(client.getBlock(), 8000).then(
     (b) => ({ block: Number(b.number), at: Number(b.timestamp) }),
     () => null,
   );
@@ -53,11 +52,12 @@ export async function networkStatus(key: ChainKey): Promise<NetworkStatus> {
     ["$ZOIRYN", contracts.token],
   ];
   const list = named.filter((r): r is [string, Address] => Boolean(r[1]));
-  const codes = await Promise.all(list.map(([, a]) => timeout(client.getCode({ address: a }), 8000).catch(() => undefined)));
+  const codesP = Promise.all(list.map(([, a]) => timeout(client.getCode({ address: a }), 8000).catch(() => undefined)));
 
-  const agents = contracts.archive
-    ? await timeout(client.readContract({ address: contracts.archive, abi: archiveAbi, functionName: "count" }), 8000).then(Number, () => null)
-    : null;
+  const agentsP = contracts.archive
+    ? timeout(client.readContract({ address: contracts.archive, abi: archiveAbi, functionName: "count" }), 8000).then(Number, () => null)
+    : Promise.resolve(null);
+  const [rpc, head, codes, agents] = await Promise.all([rpcP, headP, codesP, agentsP]);
 
   let clerk: NetworkStatus["clerk"] = null;
   const pk = process.env.CLERK_PRIVATE_KEY;

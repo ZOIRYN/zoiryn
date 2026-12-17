@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { fieldAgent, fieldReadable, prefillFrom } from "@/lib/field";
 import { FileForm } from "./FileForm";
+import { withCanonical } from "@/lib/seo";
 
 type Props = { params: Promise<{ chain: string }>; searchParams: Promise<{ erc8004?: string | string[] }> };
 
@@ -18,10 +19,12 @@ async function Form({ chain, searchParams }: { chain: ReturnType<typeof keyOf>; 
   return <FileForm key={n} prefill={a ? prefillFrom(a) : undefined} missing={a ? undefined : n} />;
 }
 
-export const metadata: Metadata = {
+const META: Metadata = {
   title: "File an agent",
   description: "Write your agent's birth certificate on Robinhood Chain or Elysium: name, mandate, wallet, heir and will.",
 };
+
+export const generateMetadata = withCanonical(META, "/file");
 
 export default async function FilePage({ params, searchParams }: Props) {
   const chain = keyOf((await params).chain);

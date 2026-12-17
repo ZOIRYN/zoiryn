@@ -9,11 +9,14 @@ import { amount, catalogNo, fileDate, nowSeconds, short } from "@/lib/format";
 import { PageHeader, type Reading } from "@/components/PageHeader";
 import { Slide, SlideLabel } from "@/components/Slide";
 import { CaseActions, FileClaim, JurorPanel } from "./CourtActions";
+import { withCanonical } from "@/lib/seo";
 
-export const metadata: Metadata = {
+const META: Metadata = {
   title: "The Court",
   description: "Claims against agents and appeals against grades, decided by a staked jury with sealed ballots. Upheld claims are paid from the agent's bond.",
 };
+
+export const generateMetadata = withCanonical(META, "/court");
 
 const isLink = (s: string) => /^(https?|ipfs):\/\//.test(s);
 

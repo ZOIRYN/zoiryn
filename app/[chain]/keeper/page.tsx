@@ -2,11 +2,14 @@ import { keyOf, net } from "@/lib/chain";
 import { PageHeader } from "@/components/PageHeader";
 import type { Metadata } from "next";
 import { KeeperDesk } from "./KeeperDesk";
+import { withCanonical } from "@/lib/seo";
 
-export const metadata: Metadata = {
+const META: Metadata = {
   title: "Keeper's desk",
   description: "Keep your agents alive, bonded and on mandate: heartbeats, wills, bonds and vaults.",
 };
+
+export const generateMetadata = withCanonical(META, "/keeper");
 
 export default async function KeeperPage({ params }: PageProps<"/[chain]/keeper">) {
   const { networkReading } = net(keyOf((await params).chain));

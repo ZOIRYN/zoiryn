@@ -98,7 +98,9 @@ async function newestId(key: ChainKey): Promise<number> {
   cacheTag("erc8004");
   const powers = Array.from({ length: 31 }, (_, i) => 2 ** i);
   const seen = await existing(key, powers);
-  if (!seen[0]) return 0;
+  // agent #1 exists wherever the registry is deployed; if it reads as missing, the RPC
+  // failed inside the multicall, and a 0 must not be cached as the size of the field
+  if (!seen[0]) throw new Error("agent #1 unreadable");
   let lo = powers[seen.lastIndexOf(true)];
   let hi = lo * 2;
   while (hi - lo > 1) {

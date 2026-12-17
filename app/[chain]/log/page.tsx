@@ -4,12 +4,15 @@ import { connection } from "next/server";
 import { PageHeader, type Reading } from "@/components/PageHeader";
 import { REPO, REPO_URL, shipLog, type Ship } from "@/lib/builds";
 import { nowSeconds } from "@/lib/format";
+import { withCanonical } from "@/lib/seo";
 
-export const metadata: Metadata = {
+const META: Metadata = {
   title: "Builder log",
   description: "What the ZOIRYN team ships, day by day, read from the public repository. ZOIRYN is a Verified Builder on HEY Research.",
   alternates: { types: { "application/atom+xml": [{ url: "/log/feed.xml", title: "ZOIRYN builder log" }] } },
 };
+
+export const generateMetadata = withCanonical(META, "/log");
 
 const HEY = "https://heyresearch.xyz/project/zoiryn";
 

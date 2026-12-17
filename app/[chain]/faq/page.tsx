@@ -4,12 +4,15 @@ import { keyOf, net } from "@/lib/chain";
 import { SITE_URL } from "@/lib/check";
 import { PageHeader } from "@/components/PageHeader";
 import { FAQ, plain } from "./questions";
+import { withCanonical } from "@/lib/seo";
 
-export const metadata: Metadata = {
+const META: Metadata = {
   title: "Questions",
   description:
     "Plain answers about ZOIRYN: filing an agent, heartbeats and the runner kit, what happens when an agent goes silent, bonds, the court, the arena and the $ZOIRYN token.",
 };
+
+export const generateMetadata = withCanonical(META, "/faq");
 
 /** "[label](/path)" in an answer becomes a link; everything else is text. */
 function Answer({ text }: { text: string }) {

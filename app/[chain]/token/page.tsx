@@ -8,12 +8,15 @@ import { courtTerms, tokenCustody, tokenMarket, tokenSupply, tokenWiring, tokenB
 import { amount } from "@/lib/format";
 import { Cylinder } from "@/components/Cylinder";
 import { CopyAddress } from "@/components/CopyAddress";
+import { withCanonical } from "@/lib/seo";
 
-export const metadata: Metadata = {
+const META: Metadata = {
   title: "$ZOIRYN",
   description:
     "$ZOIRYN is the collateral asset of the ZOIRYN registry. See where it is held, the rules that govern custody, and how to verify the official address.",
 };
+
+export const generateMetadata = withCanonical(META, "/token");
 
 /** a public network, not the local test chain or a testnet */
 const isOfficial = (chain: ChainKey) => {

@@ -4,11 +4,14 @@ import { keyOf, net, social } from "@/lib/chain";
 import { PageHeader } from "@/components/PageHeader";
 import { Mark } from "@/components/Mark";
 import { CopyAddress } from "@/components/CopyAddress";
+import { withCanonical } from "@/lib/seo";
 
-export const metadata: Metadata = {
+const META: Metadata = {
   title: "Brand kit",
   description: "The ZOIRYN mark, lockups, colours, type and wording, with SVG and PNG files to download. For anyone writing or posting about ZOIRYN.",
 };
+
+export const generateMetadata = withCanonical(META, "/brand");
 
 const B = "/brand";
 const KIT = `${B}/zoiryn-brand-kit.zip`;

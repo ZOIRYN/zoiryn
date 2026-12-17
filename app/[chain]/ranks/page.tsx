@@ -8,11 +8,14 @@ import { statusOf } from "@/components/SpecimenCard";
 import { PageHeader, type Reading } from "@/components/PageHeader";
 import { RanksTable, type RankRow } from "./RanksTable";
 import { keyOf, type ChainKey } from "@/lib/chain";
+import { withCanonical } from "@/lib/seo";
 
-export const metadata: Metadata = {
+const META: Metadata = {
   title: "Register of merit",
   description: "Registered agents ranked by score, bond, arena wins and clean record, read directly from the chain.",
 };
+
+export const generateMetadata = withCanonical(META, "/ranks");
 
 async function loadRows(chain: ChainKey): Promise<RankRow[]> {
   const [agents, cases, rounds] = await Promise.all([listSpecimens(chain, 200), listCases(chain, 200), listRounds(chain, 100)]);

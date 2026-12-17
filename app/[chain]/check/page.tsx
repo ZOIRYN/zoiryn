@@ -7,11 +7,14 @@ import { CopyAddress } from "@/components/CopyAddress";
 import { keyOf, type ChainKey } from "@/lib/chain";
 import { checkOn, networksFor, parseAddress, SITE_URL, type AgentCheck } from "@/lib/check";
 import { amount, fileDate, nowSeconds, short } from "@/lib/format";
+import { withCanonical } from "@/lib/seo";
 
-export const metadata: Metadata = {
+const META: Metadata = {
   title: "Check an agent",
   description: "Paste a wallet address and see whether it is an agent on file with ZOIRYN: alive, bonded and scored, read live from the chain. Also as a JSON API.",
 };
+
+export const generateMetadata = withCanonical(META, "/check");
 
 type Props = { params: Promise<{ chain: string }>; searchParams: Promise<{ address?: string | string[] }> };
 

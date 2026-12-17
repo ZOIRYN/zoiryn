@@ -5,11 +5,14 @@ import { PageHeader } from "@/components/PageHeader";
 import { CHAIN_KEYS, DEFAULT_CHAIN, keyOf, multiChain, net, type ChainKey } from "@/lib/chain";
 import { networkStatus, type NetworkStatus } from "@/lib/status";
 import { nowSeconds, short } from "@/lib/format";
+import { withCanonical } from "@/lib/seo";
 
-export const metadata: Metadata = {
+const META: Metadata = {
   title: "Status",
   description: "Live health of ZOIRYN on each network: the chain head, which RPC is answering, every contract and the clerk that files the weekly grades.",
 };
+
+export const generateMetadata = withCanonical(META, "/status");
 
 function ago(s: number) {
   if (s < 90) return `${Math.max(0, Math.round(s))} s ago`;

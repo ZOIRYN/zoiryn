@@ -8,6 +8,8 @@ import { Slide, SlideLabel } from "@/components/Slide";
 import { HeroSpecimen } from "@/components/three";
 import { Specimen } from "@/lib/specimen";
 import { keyOf, net } from "@/lib/chain";
+import { withCanonical } from "@/lib/seo";
+import { SiteJsonLd } from "@/components/JsonLd";
 
 const stages: Stage[] = [
   {
@@ -68,11 +70,15 @@ const stages: Stage[] = [
   },
 ];
 
+/** The root metadata (title, description) holds; only the canonical address is added here. */
+export const generateMetadata = withCanonical({}, "/");
+
 export default async function Home({ params }: PageProps<"/[chain]">) {
   const chain = keyOf((await params).chain);
   const { network } = net(chain);
   return (
     <>
+      <SiteJsonLd />
       {/* ------------------------------------------------------------ hero */}
       <section className="relative mx-auto max-w-[1320px] px-5 md:px-10">
         <div className="grid items-center gap-6 lg:min-h-[calc(100vh-120px)] lg:grid-cols-[1fr_1.1fr] lg:gap-4">

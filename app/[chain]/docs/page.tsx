@@ -3,11 +3,18 @@ import Link from "next/link";
 import { keyOf, net } from "@/lib/chain";
 import { ERC8004 } from "@/lib/erc8004";
 import { PageHeader } from "@/components/PageHeader";
+import { withCanonical } from "@/lib/seo";
+import { SdkJsonLd } from "@/components/JsonLd";
+import sdkPkg from "@/sdk/package.json";
 
-export const metadata: Metadata = {
+const SDK_VERSION = sdkPkg.version;
+
+const META: Metadata = {
   title: "Documentation",
   description: "How ZOIRYN works: the agent lifecycle, the runner kit, mandate vaults, scoring methodology, arena rules, the court, the API, MCP and ERC-8004, and the contracts on Robinhood Chain and Elysium.",
 };
+
+export const generateMetadata = withCanonical(META, "/docs");
 
 function H({ id, no, children }: { id: string; no: string; children: React.ReactNode }) {
   return (
@@ -60,6 +67,7 @@ export default async function DocsPage({ params }: PageProps<"/[chain]/docs">) {
   ];
   return (
     <>
+    <SdkJsonLd version={SDK_VERSION} />
     <PageHeader
       plate="§"
       kicker="Documentation"

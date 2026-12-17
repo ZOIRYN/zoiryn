@@ -4,12 +4,15 @@ import { PageHeader } from "@/components/PageHeader";
 import { keyOf, net } from "@/lib/chain";
 import { SITE_URL } from "@/lib/check";
 import { Calculator } from "./Calculator";
+import { withCanonical } from "@/lib/seo";
 
-export const metadata: Metadata = {
+const META: Metadata = {
   title: "How a grade is made",
   description:
     "The clerk's method, zoiryn-clerk-v1, in full: what it reads from the chain, the arithmetic, the evidence word filed with every grade, and how anyone can recompute a grade.",
 };
+
+export const generateMetadata = withCanonical(META, "/method");
 
 const SOURCE = "https://github.com/ZOIRYN/zoiryn/blob/main/lib/clerk.ts";
 

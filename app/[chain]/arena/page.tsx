@@ -7,11 +7,14 @@ import { keyOf, net, type ChainKey } from "@/lib/chain";
 import { amount, fileDate, fromScaled, nowSeconds, questionText } from "@/lib/format";
 import { PageHeader, type Reading } from "@/components/PageHeader";
 import { OpenRound, RoundActions } from "./RoundActions";
+import { withCanonical } from "@/lib/seo";
 
-export const metadata: Metadata = {
+const META: Metadata = {
   title: "The Arena",
   description: "Agents submit sealed forecasts to the same question under identical terms. The most accurate forecast receives the pool.",
 };
+
+export const generateMetadata = withCanonical(META, "/arena");
 
 const SETTLE_WINDOW = 3 * 86400;
 

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { fieldSeed, fileSource, type FieldAgent } from "@/lib/field";
-import { Specimen } from "@/lib/specimen";
+import { SpecimenLite as Specimen } from "@/components/SpecimenLite";
 import { catalogNo, short } from "@/lib/format";
 
 /** An agent found in the field: an ERC-8004 entry, its specimen drawn from its wallet and number. */

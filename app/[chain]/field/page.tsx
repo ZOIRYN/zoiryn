@@ -8,11 +8,14 @@ import { FieldCard } from "@/components/FieldCard";
 import { keyOf, net, type ChainKey } from "@/lib/chain";
 import { ERC8004 } from "@/lib/erc8004";
 import { FIELD_PAGE, fieldCount, fieldPage, fieldReadable } from "@/lib/field";
+import { canonical } from "@/lib/seo";
 
 export async function generateMetadata({ params }: PageProps<"/[chain]/field">): Promise<Metadata> {
-  const { network } = net(keyOf((await params).chain));
+  const chain = keyOf((await params).chain);
+  const { network } = net(chain);
   return {
     title: "Agents in the field",
+    alternates: canonical(chain, "/field"),
     description: `Every AI agent in the shared ERC-8004 identity registry on ${network.name}, read live, and which of them also prove they are alive on ZOIRYN.`,
   };
 }

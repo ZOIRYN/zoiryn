@@ -15,12 +15,13 @@ import { ScoreChart } from "@/components/ScoreChart";
 import { ShareBar } from "@/components/ShareBar";
 import { CopyAddress } from "@/components/CopyAddress";
 import { SITE } from "@/lib/telegram";
+import { canonical } from "@/lib/seo";
 
 export async function generateMetadata({ params }: PageProps<"/[chain]/archive/[id]">): Promise<Metadata> {
   const { id, chain } = await params;
   const n = Number(id) || 0;
   const s = await readSpecimen(keyOf(chain), n);
-  if (!s) return { title: catalogNo(n) };
+  if (!s) return { title: catalogNo(n), alternates: canonical(keyOf(chain), `/archive/${n}`) };
   const name = s.meta.name || `Agent ${catalogNo(n)}`;
   const facts = [
     s.report ? `score ${s.report.score}/1000` : "not yet scored",
@@ -29,6 +30,7 @@ export async function generateMetadata({ params }: PageProps<"/[chain]/archive/[
   ].join(" · ");
   return {
     title: `${name} · ${catalogNo(n)}`,
+    alternates: canonical(keyOf(chain), `/archive/${n}`),
     description: `${name} on the ZOIRYN registry: ${facts}.${s.meta.mandate ? ` Mandate: ${s.meta.mandate}` : ""}`.slice(0, 300),
   };
 }
