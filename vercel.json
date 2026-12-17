@@ -13,6 +13,10 @@
     {
       "path": "/api/notify",
       "schedule": "30 0 * * *"
+    },
+    {
+      "path": "/api/custos",
+      "schedule": "40 0 * * *"
     }
   ]
 }
