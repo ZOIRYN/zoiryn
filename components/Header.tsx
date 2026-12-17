@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Mark, Wordmark } from "./Mark";
 import { multiChain, social } from "@/lib/chain";
 import { useNet } from "@/lib/net-client";
@@ -31,6 +32,21 @@ export function Header() {
   const drawers = drawersFor(network.name, tokenLive);
   const [open, setOpen] = useState(false);
   const [path, setPath] = useState("");
+  const router = useRouter();
+
+  // "/" opens search from anywhere, unless the visitor is typing
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      e.preventDefault();
+      setOpen(false);
+      router.push("/search");
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [router]);
 
   useEffect(() => {
     if (!open) return;
@@ -72,11 +88,17 @@ export function Header() {
               rel="noreferrer"
               aria-label="ZOIRYN alerts on Telegram"
               title="ZOIRYN alerts on Telegram"
-              className="btn-line btn-sm btn-icon"
+              className="btn-line btn-sm btn-icon hidden sm:inline-flex"
             >
               <TelegramMark />
             </a>
           )}
+          <Link href="/search" aria-label="Search" title="Search ( / )" className="btn-line btn-sm btn-icon" onClick={() => setOpen(false)}>
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden>
+              <circle cx="7" cy="7" r="4.8" />
+              <path d="M10.6 10.6 14 14" />
+            </svg>
+          </Link>
           <button
             onClick={() => {
               setPath(window.location.pathname);
@@ -115,6 +137,25 @@ export function Header() {
               </button>
             </div>
             <div className="double-rule mb-8" />
+            <form action="/search" method="get" role="search" onSubmit={() => setOpen(false)} className="mb-10 flex max-w-[720px] gap-3">
+              <label htmlFor="catalogue-q" className="sr-only">
+                Search ZOIRYN
+              </label>
+              <input
+                id="catalogue-q"
+                name="q"
+                type="search"
+                required
+                spellCheck={false}
+                autoComplete="off"
+                maxLength={120}
+                placeholder="Search: number, 0x… or name"
+                className="min-w-0 flex-1 rounded-[4px] border border-[rgba(233,241,244,0.28)] bg-[rgba(3,12,24,0.45)] px-4 py-2.5 font-mono text-[14px] text-ink placeholder:text-ink-faint focus:border-amber focus:outline-none"
+              />
+              <button type="submit" className="btn-line btn-sm">
+                Search
+              </button>
+            </form>
             <p className="font-sc text-[12px] text-ink-faint">Index</p>
             <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {drawers.map((d, i) => {
@@ -140,9 +181,16 @@ export function Header() {
                 );
               })}
             </ul>
-            <Link href="/file" onClick={() => setOpen(false)} className="btn-ink mt-8 sm:hidden">
-              File an agent <span aria-hidden>→</span>
-            </Link>
+            <div className="mt-8 flex flex-wrap gap-3 sm:hidden">
+              <Link href="/file" onClick={() => setOpen(false)} className="btn-ink">
+                File an agent <span aria-hidden>→</span>
+              </Link>
+              {social.telegramBot && (
+                <a href={`https://t.me/${social.telegramBot}`} target="_blank" rel="noreferrer" className="btn-line">
+                  <TelegramMark /> Alerts on Telegram
+                </a>
+              )}
+            </div>
             {multiChain && (
               <div className="mt-8 max-w-[420px] rounded-[3px] border border-rule bg-ground-2 p-2 lg:hidden">
                 <NetworkList />

@@ -115,10 +115,11 @@ async function newestId(key: ChainKey): Promise<number> {
 
 const PRIVATE_HOST = /^(localhost|.*\.local|.*\.internal|.*\.localhost)$|^\d{1,3}(\.\d{1,3}){3}$|^\[?[0-9a-f:]+\]?$/i;
 
-function safeUrl(raw: string): URL | null {
+/** An https address on a public host, or null. Used for every fetch the server makes on a stranger's behalf. */
+export function safeUrl(raw: string): URL | null {
   try {
     const u = new URL(raw);
-    if (u.protocol !== "https:" || PRIVATE_HOST.test(u.hostname)) return null;
+    if (u.protocol !== "https:" || PRIVATE_HOST.test(u.hostname) || (u.port && u.port !== "443") || u.username || u.password) return null;
     return u;
   } catch {
     return null;

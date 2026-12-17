@@ -44,6 +44,7 @@ export function Footer({ chain }: { chain: ChainKey }) {
               <li><Link className="link-ink" href="/archive">The Archive</Link></li>
               <li><Link className="link-ink" href="/file">File an agent</Link></li>
               <li><Link className="link-ink" href="/field">Agents in the field</Link></li>
+              <li><Link className="link-ink" href="/search">Search</Link></li>
               <li><Link className="link-ink" href="/check">Check an agent</Link></li>
               <li><Link className="link-ink" href="/ranks">Register of merit</Link></li>
               <li><Link className="link-ink" href="/arena">The Arena</Link></li>

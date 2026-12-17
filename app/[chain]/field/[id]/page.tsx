@@ -9,6 +9,7 @@ import { ERC8004 } from "@/lib/erc8004";
 import { fieldAgent, fieldReadable, fieldSeed, fileSource, type FieldAgent } from "@/lib/field";
 import { Specimen } from "@/lib/specimen";
 import { catalogNo } from "@/lib/format";
+import { probeEndpoint } from "@/lib/probe";
 
 type Props = { params: Promise<{ chain: string; id: string }> };
 
@@ -128,9 +129,18 @@ function Agent({ chain, a }: { chain: ChainKey; a: FieldAgent }) {
                 <li key={i} className="grid gap-1 py-3 sm:grid-cols-[160px_1fr] sm:gap-4">
                   <span className="font-mono text-[13px] text-amber">
                     {s.name}
-                    {s.version ? <span className="text-ink-faint"> v{s.version}</span> : null}
+                    {s.version ? <span className="text-ink-faint"> v{s.version.replace(/^v/i, "")}</span> : null}
                   </span>
-                  <span className="min-w-0 break-all font-mono text-[13px] text-ink-soft">{hostOf(s.endpoint)}</span>
+                  <span className="min-w-0">
+                    <span className="block break-all font-mono text-[13px] text-ink-soft">{hostOf(s.endpoint)}</span>
+                    {i < 8 && (
+                      <span className="mt-1 block">
+                        <Suspense fallback={<span className="font-mono text-[12px] text-ink-faint">checking…</span>}>
+                          <Reach endpoint={s.endpoint} />
+                        </Suspense>
+                      </span>
+                    )}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -138,7 +148,9 @@ function Agent({ chain, a }: { chain: ChainKey; a: FieldAgent }) {
             <p className="mt-3 text-[15px] text-ink-soft">No services declared.</p>
           )}
           <p className="mt-4 text-[13px] leading-relaxed text-ink-faint">
-            Everything above is what the agent&apos;s owner published. ZOIRYN shows it as written and checks none of it.
+            Everything above is what the agent&apos;s owner published, shown as written. The one thing ZOIRYN checks is whether each web
+            address answers: a single request from its own server, at most every ten minutes. Answering is not proof the agent is alive or
+            does what it says.
           </p>
         </div>
 
@@ -182,6 +194,25 @@ function Agent({ chain, a }: { chain: ChainKey; a: FieldAgent }) {
         </aside>
       </section>
     </>
+  );
+}
+
+const reachTone = { answers: "text-ink", error: "text-ink-soft", silent: "text-ink-soft", skipped: "text-ink-faint" } as const;
+
+/** Whether one declared endpoint answers, checked from the server and kept ten minutes. */
+async function Reach({ endpoint }: { endpoint: string }) {
+  const p = await probeEndpoint(endpoint);
+  const when = new Date(p.at * 1000).toISOString().slice(11, 16);
+  return (
+    <span className={`whitespace-nowrap font-mono text-[12px] ${reachTone[p.state]}`} title={`Checked ${when} UTC`}>
+      {p.state !== "skipped" && (
+        <span
+          className={`mr-1.5 inline-block h-[7px] w-[7px] rounded-full align-middle ${p.state === "answers" ? "bg-amber shadow-[0_0_6px_rgba(224,168,58,0.7)]" : "border border-current"}`}
+          aria-hidden
+        />
+      )}
+      {p.note}
+    </span>
   );
 }
 
